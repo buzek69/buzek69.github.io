@@ -1,0 +1,201 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEngine } from '../hooks/useEngine';
+import { useTimeline } from '../hooks/useTimeline';
+import { getEngine, readRecoveredDraft, discardRecoveredDraft, type WorkoutDraft } from '../services/timerService';
+import { getAudio } from '../services/audioService';
+import { getStoreState } from '../services/workoutStore';
+import MovementIndicator from '../components/Trainer/MovementIndicator';
+import RestCountdown from '../components/Trainer/RestCountdown';
+import ReviewScreen from '../components/Trainer/ReviewScreen';
+import TimelineRecorder from '../components/Trainer/TimelineRecorder';
+import { formatDuration, formatDateLabel } from '../utils/time';
+
+function isTypingTarget(t: EventTarget | null): boolean {
+  if (!(t instanceof HTMLElement)) return false;
+  return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
+}
+
+/** Remove focus from a clicked control so Enter/Space never re-trigger it. */
+const blurActive = () => (document.activeElement as HTMLElement | null)?.blur?.();
+
+export default function TrainerPage() {
+  const engine = getEngine();
+  const s = useEngine();
+  const audio = getAudio();
+  const audioStatus = useSyncExternalStore(audio.subscribe, () => audio.status);
+  const { timeline, reload } = useTimeline();
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [recovered, setRecovered] = useState<WorkoutDraft | null>(null);
+
+  const active = s.phase === 'song' || s.phase === 'rest';
+
+  // Offer to recover a workout interrupted by a refresh / closed browser.
+  useEffect(() => {
+    if (engine.getSnapshot().phase !== 'idle') return;
+    const d = readRecoveredDraft();
+    if (!d) return;
+    if (getStoreState().workouts.some((w) => w.id === d.id)) {
+      discardRecoveredDraft(); // already saved
+      return;
+    }
+    setRecovered(d);
+  }, [engine]);
+
+  // Keyboard: Enter = FAIL (active workout), Space = START / PAUSE / RESUME.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (recorderOpen || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (isTypingTarget(e.target)) return;
+      const phase = engine.getSnapshot().phase;
+      if (e.key === 'Enter') {
+        if (phase === 'song' || phase === 'rest') {
+          e.preventDefault();
+          e.stopPropagation();
+          engine.fail();
+        }
+      } else if (e.key === ' ' || e.code === 'Space') {
+        if (phase === 'song' || phase === 'rest') {
+          e.preventDefault();
+          void engine.togglePause();
+        } else if (phase === 'idle') {
+          e.preventDefault();
+          void engine.start();
+        }
+      }
+    };
+    // Capture phase: runs before a focused button could turn the key into a click.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [engine, recorderOpen]);
+
+  if (s.phase === 'review' && s.draft) {
+    return (
+      <div className="page trainer">
+        <ReviewScreen key={s.draft.id} draft={s.draft} onDone={(saved) => {
+          engine.reset();
+          setSavedNotice(saved);
+        }} />
+      </div>
+    );
+  }
+
+  const songPct = s.songDuration > 0 ? (s.songPosition / s.songDuration) * 100 : 0;
+
+  return (
+    <div className="page trainer">
+      {recovered && s.phase === 'idle' && (
+        <div className="banner warn">
+          <div>
+            <strong>Unfinished workout found.</strong> A session from {formatDateLabel(recovered.date)} at {recovered.startTime} was
+            interrupted ({formatDuration(recovered.exerciseTimeSec)} exercise time).
+          </div>
+          <div className="row gap">
+            <button className="btn primary" onClick={() => { engine.restoreDraft(recovered); setRecovered(null); }}>Review &amp; save</button>
+            <button className="btn ghost" onClick={() => { discardRecoveredDraft(); setRecovered(null); }}>Discard</button>
+          </div>
+        </div>
+      )}
+      {savedNotice && s.phase === 'idle' && (
+        <div className="banner ok">
+          <div>Workout saved. See it in <a href="#/history">History</a> or <a href="#/progress">Progress</a>.</div>
+          <button className="btn ghost icon" onClick={() => setSavedNotice(false)} aria-label="Dismiss">✕</button>
+        </div>
+      )}
+      {audioStatus === 'error' && (
+        <div className="banner error">
+          <div><strong>Audio missing.</strong> {audio.errorMessage}</div>
+          <button className="btn" onClick={() => audio.retry()}>Retry</button>
+        </div>
+      )}
+      {s.message && (
+        <div className="banner warn">
+          <div>{s.message}</div>
+          <button className="btn ghost icon" onClick={() => engine.clearMessage()} aria-label="Dismiss">✕</button>
+        </div>
+      )}
+
+      <div className="trainer-grid">
+        <section className="stage">
+          {s.phase === 'rest'
+            ? <RestCountdown remaining={s.restRemaining} duration={s.restDuration} nextRound={s.round} paused={s.paused} />
+            : <MovementIndicator timeline={timeline} position={s.songPosition} paused={s.paused} idle={s.phase === 'idle'} />}
+        </section>
+
+        <aside className="side">
+          <div className="card timer-card">
+            <div className="eyebrow">{s.phase === 'rest' ? 'Song (resting)' : 'Song'}</div>
+            <div className="timer mono">{formatDuration(s.songPosition)}</div>
+            <div className="bar"><span style={{ width: `${songPct}%` }} /></div>
+            <div className="muted mono small">{formatDuration(s.songPosition)} / {s.songDuration ? formatDuration(s.songDuration) : '--:--'}</div>
+          </div>
+          <div className="card stats-card">
+            <div>
+              <div className="eyebrow">Total exercise time</div>
+              <div className="stat-big mono">{formatDuration(s.exerciseTimeSec)}</div>
+            </div>
+            <div className="stat-row">
+              <div><div className="eyebrow">Round</div><div className="stat-mid">{active ? s.round : '–'}</div></div>
+              <div><div className="eyebrow">Completed</div><div className="stat-mid">{s.completedSongs}</div></div>
+              <div><div className="eyebrow">Rest</div><div className="stat-mid mono">{s.phase === 'rest' ? formatDuration(Math.ceil(s.restRemaining)) : formatDuration(s.restDuration)}</div></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div className="controls">
+        {!active ? (
+          <button className="btn start xl" onClick={() => { blurActive(); setSavedNotice(false); void engine.start(); }}
+            disabled={audioStatus !== 'ready'}>
+            {audioStatus === 'loading' ? 'Loading audio...' : 'START'}
+          </button>
+        ) : (
+          <>
+            <button className="btn pause xl" onClick={() => { blurActive(); void engine.togglePause(); }}>
+              {s.paused ? 'RESUME' : 'PAUSE'}
+            </button>
+            <button className="btn fail xl" onClick={() => { blurActive(); engine.fail(); }}>FAIL</button>
+          </>
+        )}
+      </div>
+      <p className="hint muted small">
+        {active ? <>Press <kbd>Enter</kbd> for FAIL · <kbd>Space</kbd> to pause/resume</> : <>Press <kbd>Space</kbd> to start</>}
+      </p>
+
+      <div className="settings-row">
+        <RestSetting value={s.restDuration} disabled={active} onChange={(v) => engine.setRestDuration(v)} />
+        <div className="row gap wrap">
+          <button className="btn ghost" onClick={reload} disabled={active}>Reload timeline</button>
+          <button className="btn ghost" onClick={() => setRecorderOpen(true)} disabled={active || audioStatus !== 'ready'}>Timeline recorder</button>
+        </div>
+      </div>
+
+      {recorderOpen && <TimelineRecorder onClose={() => { setRecorderOpen(false); reload(); }} />}
+    </div>
+  );
+}
+
+function RestSetting({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = () => {
+    const n = Number(text);
+    if (Number.isFinite(n) && n >= 0 && n <= 3600) onChange(Math.round(n));
+    else setText(String(value));
+  };
+  return (
+    <div className="rest-setting">
+      <span className="eyebrow">Rest between songs</span>
+      <div className="row gap-sm">
+        <button className="btn ghost icon" disabled={disabled || value <= 0} onClick={() => onChange(Math.max(0, value - 15))} aria-label="Decrease rest by 15 seconds">−</button>
+        <label className="sr-only" htmlFor="rest-input">Rest seconds</label>
+        <input id="rest-input" className="rest-input mono" type="number" min={0} max={3600} step={5} value={text} disabled={disabled}
+          onChange={(e) => setText(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+        <span className="muted">s</span>
+        <button className="btn ghost icon" disabled={disabled || value >= 3600} onClick={() => onChange(Math.min(3600, value + 15))} aria-label="Increase rest by 15 seconds">+</button>
+      </div>
+      {disabled && <span className="muted small">Locked during a workout</span>}
+    </div>
+  );
+}

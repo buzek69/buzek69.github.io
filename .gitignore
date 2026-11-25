@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.server.pid
+# Copyrighted audio – keep it local
+public/audio/*.mp3
+my-workouts.csv
+# Personal workout data
+/data/

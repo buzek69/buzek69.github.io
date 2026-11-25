@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { csvToWorkouts, dedupeImport, normaliseDate, parseCsv, workoutsToCsv } from './csvService';
+import { buildTimelineFromCues, getInstructionAt, parseTimeline } from './timelineService';
+import { dailySeries, groupByDay } from './statsService';
+import { computeExerciseTime } from './timerService';
+import { addDays, diffDays, formatDuration, isValidDateKey, parseDuration, toLocalDateKey } from '../utils/time';
+import type { Workout } from '../types/workout';
+
+const w = (over: Partial<Workout>): Workout => ({
+  id: 'id-' + Math.random(),
+  exercise: 'bsu',
+  date: '2026-11-20',
+  exerciseTimeSec: 210,
+  completedSongs: 1,
+  notes: '',
+  source: 'tracked',
+  createdAt: '2026-11-20T10:00:00.000Z',
+  updatedAt: '2026-11-20T10:00:00.000Z',
+  ...over,
+});
+
+describe('time utils', () => {
+  it('formats and parses durations', () => {
+    expect(formatDuration(0)).toBe('0:00');
+    expect(formatDuration(210)).toBe('3:30');
+    expect(formatDuration(3723)).toBe('1:02:03');
+    expect(formatDuration(-5)).toBe('0:00');
+    expect(parseDuration('3:30')).toBe(210);
+    expect(parseDuration('210')).toBe(210);
+    expect(parseDuration('1:02:03')).toBe(3723);
+    expect(parseDuration('')).toBeNull();
+    expect(parseDuration('3:75')).toBeNaN();
+    expect(parseDuration('-5')).toBeNaN();
+    expect(parseDuration('abc')).toBeNaN();
+  });
+
+  it('uses local calendar dates', () => {
+    const late = new Date(2026, 2, 31, 23, 59); // local late evening
+    expect(toLocalDateKey(late)).toBe('2026-03-31');
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30'); // across EU DST switch
+    expect(diffDays('2026-01-01', '2026-12-31')).toBe(364);
+    expect(isValidDateKey('2026-02-30')).toBe(false);
+  });
+});
+
+describe('exercise time', () => {
+  it('counts completed songs plus the elapsed unfinished song, never rest', () => {
+    expect(computeExerciseTime(420, 'song', 35.5)).toBe(455.5);
+    expect(computeExerciseTime(420, 'rest', 0)).toBe(420);
+    expect(computeExerciseTime(0, 'song', 12)).toBe(12);
+  });
+});
+
+describe('csv', () => {
+  it('round-trips commas, quotes, newlines and unicode in notes', () => {
+    const tricky = 'Felt "strong", then\nfailed at 2:10 — ěščř 💪; ok';
+    const list = [w({ id: 'a', notes: tricky, startTime: '07:05', finalSongSec: 35.5 }), w({ id: 'b', date: '2026-11-21', source: 'manual' })];
+    const csv = workoutsToCsv(list);
+    const { workouts, errors } = csvToWorkouts(csv);
+    expect(errors).toEqual([]);
+    expect(workouts).toHaveLength(2);
+    expect(workouts[0].notes).toBe(tricky);
+    expect(workouts[0].startTime).toBe('07:05');
+    expect(workouts[0].finalSongSec).toBe(35.5);
+    expect(workouts[1].source).toBe('manual');
+  });
+
+  it('reads semicolon files with friendly headers and m:ss values', () => {
+    const text = 'Date;Exercise time;Songs;Notes\r\n21.11.2026;3:30;1;"a; b"\r\n2026-11-22;95;0;\r\nbad;1;1;x\r\n';
+    const { workouts, errors } = csvToWorkouts(text);
+    expect(workouts.map((x) => [x.date, x.exerciseTimeSec, x.completedSongs, x.notes])).toEqual([
+      ['2026-11-21', 210, 1, 'a; b'],
+      ['2026-11-22', 95, 0, ''],
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].row).toBe(4);
+  });
+
+  it('rejects negative durations', () => {
+    const { workouts, errors } = csvToWorkouts('date,exercise_time_sec\n2026-11-21,-4\n');
+    expect(workouts).toHaveLength(0);
+    expect(errors).toHaveLength(1);
+  });
+
+  it('parses quoted fields', () => {
+    expect(parseCsv('a,b\n"x,y","He said ""hi"""\n')).toEqual([['a', 'b'], ['x,y', 'He said "hi"']]);
+    expect(normaliseDate('2026/1/5')).toBe('2026-01-05');
+  });
+
+  it('skips duplicates by id and by content', () => {
+    const existing = [w({ id: 'a', date: '2026-11-20', exerciseTimeSec: 100 })];
+    const incoming = [
+      w({ id: 'a' }),
+      w({ id: 'other', date: '2026-11-20', exerciseTimeSec: 100 }),
+      w({ id: 'new', date: '2026-11-22' }),
+      w({ id: 'new2', date: '2026-11-22' }), // duplicate inside the same file
+    ];
+    const { fresh, duplicates } = dedupeImport(existing, incoming);
+    expect(fresh.map((x) => x.id)).toEqual(['new']);
+    expect(duplicates).toBe(3);
+  });
+});
+
+describe('timeline', () => {
+  const tl = parseTimeline([
+    { time: 25, action: 'UP' },
+    { time: 0, action: 'down' },
+    { time: 15, action: 'HOLD_DOWN' },
+  ]);
+
+  it('validates and sorts', () => {
+    expect(tl.status).toBe('ok');
+    expect(parseTimeline([]).status).toBe('empty');
+    expect(parseTimeline([{ time: 1, action: 'JUMP' }]).status).toBe('error');
+    expect(parseTimeline({ events: [{ time: 0, action: 'UP' }] }).status).toBe('ok');
+  });
+
+  it('looks up the instruction at a playback position', () => {
+    if (tl.status !== 'ok') throw new Error();
+    expect(getInstructionAt(tl.events, 0).current?.action).toBe('DOWN');
+    const mid = getInstructionAt(tl.events, 20);
+    expect(mid.current?.action).toBe('HOLD_DOWN');
+    expect(mid.next?.action).toBe('UP');
+    expect(mid.secondsToNext).toBe(5);
+    expect(mid.progress).toBeCloseTo(0.5);
+    expect(getInstructionAt(tl.events, 100).next).toBeNull();
+    expect(getInstructionAt([{ time: 3, action: 'UP' }], 1).current).toBeNull();
+  });
+
+  it('builds a timeline from recorded cues', () => {
+    const events = buildTimelineFromCues([{ time: 10.25, dir: 'down' }, { time: 11, dir: 'up' }, { time: 20.25, dir: 'down' }], 1.5, 0.25);
+    expect(events).toEqual([
+      { time: 10, action: 'DOWN' },
+      // no HOLD_DOWN: the next cue arrives before the movement time elapses
+      { time: 10.75, action: 'UP' },
+      { time: 12.25, action: 'HOLD_UP' },
+      { time: 20, action: 'DOWN' },
+      { time: 21.5, action: 'HOLD_DOWN' },
+    ]);
+  });
+});
+
+describe('daily series', () => {
+  it('sums per day, keeps daily granularity and distinguishes empty days from zero', () => {
+    const list = [
+      w({ date: '2026-11-01', exerciseTimeSec: 100 }),
+      w({ date: '2026-11-01', exerciseTimeSec: 50 }),
+      w({ date: '2026-11-03', exerciseTimeSec: 0 }),
+    ];
+    const series = dailySeries(groupByDay(list), '2026-11-01', '2026-11-04');
+    expect(series).toEqual([
+      { date: '2026-11-01', seconds: 150, count: 2 },
+      { date: '2026-11-02', seconds: null, count: 0 },
+      { date: '2026-11-03', seconds: 0, count: 1 },
+      { date: '2026-11-04', seconds: null, count: 0 },
+    ]);
+    expect(dailySeries(new Map(), '2025-01-01', '2025-12-31')).toHaveLength(365);
+  });
+});
+
+describe('mergeWorkouts (browser <-> data/workouts.json)', () => {
+  it('restores file-only records, keeps browser-only ones, and prefers the newer edit', async () => {
+    const { mergeWorkouts } = await import('./localFileService');
+    const a = w({ id: 'a', notes: 'old', updatedAt: '2026-11-20T10:00:00.000Z' });
+    const a2 = w({ id: 'a', notes: 'new', updatedAt: '2026-11-21T10:00:00.000Z' });
+    const b = w({ id: 'b' });
+    const c = w({ id: 'c', notes: 'only in file' });
+    const r = mergeWorkouts([a, b], [a2, c]);
+    expect(r.merged.map((x) => x.id).sort()).toEqual(['a', 'b', 'c']);
+    expect(r.merged.find((x) => x.id === 'a')!.notes).toBe('new');
+    expect(r.toLocal.map((x) => x.id).sort()).toEqual(['a', 'c']);
+    expect(r.fileIsStale).toBe(true); // file lacks b
+  });
+
+  it('skips file records that duplicate a browser record under another id', async () => {
+    const { mergeWorkouts } = await import('./localFileService');
+    const r = mergeWorkouts([w({ id: 'csv-1', notes: 'x' })], [w({ id: 'file-1', notes: 'x' })]);
+    expect(r.merged.map((x) => x.id)).toEqual(['csv-1']);
+    expect(r.toLocal).toHaveLength(0);
+    expect(r.fileIsStale).toBe(true); // file gets rewritten without the copy
+  });
+
+  it('an empty browser never makes the file look stale', async () => {
+    const { mergeWorkouts } = await import('./localFileService');
+    const r = mergeWorkouts([], [w({ id: 'x' })]);
+    expect(r.toLocal).toHaveLength(1);
+    expect(r.fileIsStale).toBe(false);
+  });
+});
