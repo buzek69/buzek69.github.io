@@ -48,12 +48,10 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     IndexedDB if there is one, else the bundled MP3 (local) or status `missing` (hosted). Picker UI: `components/Trainer/SongPicker.tsx`.
   - `timelineService.ts`: parses `public/data/bsu-timeline.json` and answers "what movement is it at time t".
   - `workoutStore.ts`: in-memory cache of workouts backed by IndexedDB (`storageService.ts`). Every mutation goes
-    DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`) and the linked CSV (`fileSyncService.ts`),
+    DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`, local version only),
     then `onLocalChange` listeners (the Drive sync). Changes pulled from Drive come in via `applyRemoteChanges`, which
     does not notify those listeners (no sync loop). Deletions are recorded as tombstones (`storageService` meta `deletedWorkouts`).
-  - Linked file (`fileSyncService.ts` + `syncLinkedFile` etc. in `workoutStore.ts`): a CSV the user opens/creates via the
-    File System Access API, read and merged on start/foreground, rewritten after changes. Writes are blocked until the
-    first successful read+merge, and a file that is not a workout CSV is refused, never overwritten.
+    (An earlier "linked CSV file" feature was removed in favour of the Drive sync; old IndexedDB meta `linkedCsvHandle` is unused.)
   - Google Drive sync: `driveService.ts` (Google Identity Services token + Drive REST, scope `drive.file`, one file
     `Bring Sally Up workouts.json`), `syncMerge.ts` (pure two-way merge with tombstones, unit-tested),
     `driveSyncService.ts` (when to sync, state for `components/History/DrivePanel.tsx`). Client ID: `GOOGLE_CLIENT_ID`

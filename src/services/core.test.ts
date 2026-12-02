@@ -205,7 +205,7 @@ describe('song file picker', () => {
   });
 });
 
-describe('linked file merge', () => {
+describe('CSV timestamps and merging', () => {
   const OLD = '1970-01-01T00:00:00.000Z';
   it('treats rows without timestamps as old', () => {
     const { workouts } = csvToWorkouts('id,date,exercise_time_sec\na,2026-11-01,100', OLD);

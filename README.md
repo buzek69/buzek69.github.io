@@ -88,14 +88,12 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
   the workout file in both directions: if the browser's data was cleared, everything is restored from the file; if the
   browser has workouts the file lacks, the file is updated. When both have the same workout, the newer edit wins.
   A workout deleted while the server was not running can reappear from the file; just delete it again.
-- The Backup panel on the History page shows the file path and the last save time, or a warning if the server is unreachable.
+- The History page shows the latest 5 workouts (**Show all** for the rest; searching or filtering shows every match).
+  Below it are **Google Drive sync** and a collapsed **Backup & song file** section, which shows the file path and
+  last save time, or a warning if the server is unreachable.
 - **Export CSV** saves everything. **Import CSV** merges and skips duplicates (same id, or same date, time, exercise time,
   songs and notes), so re-importing a backup is safe. Comma, semicolon (Excel in many European locales) and
   tab-separated files work. Dates may be `YYYY-MM-DD` or `D.M.YYYY`, and durations may be seconds or `m:ss`.
-- **Workout file on this device** (desktop Chrome / Edge, Chrome on Android): **Open existing file** or
-  **Create new file** once. The app merges the file's workouts in, reads it again on every start and whenever the app
-  comes back to the foreground, and rewrites it after every change. A file that is not a workout CSV is refused, not
-  overwritten. After a browser restart, click **Reconnect** to re-grant access. Not available in Safari / iPhone or Firefox.
 
 ## Google Drive sync (phone + computer)
 
@@ -137,7 +135,7 @@ How it differs from the local version:
   browser (IndexedDB), so it is picked once per device, works offline and never leaves the device.
   Use the same recording the timeline was made for, or the arrows will be out of sync.
 - **Workouts live in the browser.** There is no server and no `data\workouts.json`. To share them between devices
-  use **Google Drive sync**; to back them up use **Export CSV** / **Import CSV** or a workout file on the device.
+  use **Google Drive sync**; to back them up use **Export CSV** / **Import CSV**.
   Clearing the site's browser data deletes the browser copy.
 - **Installable and offline.** It is a PWA: on Android use Chrome's **Install app** / **Add to Home screen**, on iPhone
   Safari's **Share → Add to Home Screen**. After the first visit it also works without a connection.

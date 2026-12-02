@@ -41,14 +41,14 @@ export function SongMissingBanner() {
   );
 }
 
-/** "Song file" card (History page): shows the current song and lets the user change or remove it. */
+/** "Song file" section (History page, under Backup & song file): shows the current song and lets the user change or remove it. */
 export function SongPanel({ disabled }: { disabled: boolean }) {
   const audio = getAudio();
   useSyncExternalStore(audio.subscribe, () => audio.status);
   const picker = useSongPicker();
   const label = audio.songName ?? (HOSTED ? 'none chosen' : 'bring-sally-up.mp3 (app folder)');
   return (
-    <section className="card song-setting">
+    <div className="song-setting">
       <h3>Song file</h3>
       <div className="row gap-sm wrap">
         <span className="song-name" title={label}>{label}</span>
@@ -63,6 +63,6 @@ export function SongPanel({ disabled }: { disabled: boolean }) {
       {disabled && <span className="muted small">Locked during a workout</span>}
       {picker.error && <span className="error-text small">{picker.error}</span>}
       {picker.input}
-    </section>
+    </div>
   );
 }

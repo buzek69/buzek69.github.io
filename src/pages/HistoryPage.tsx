@@ -13,6 +13,9 @@ import { formatDateLabel, formatDuration } from '../utils/time';
 
 type SourceFilter = 'all' | 'tracked' | 'manual';
 
+/** Workouts shown before "Show all", so the sections below the list stay within reach. */
+const COLLAPSED_COUNT = 5;
+
 export default function HistoryPage() {
   const { workouts, loaded, error } = useWorkouts();
   const engine = useEngine();
@@ -23,6 +26,7 @@ export default function HistoryPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState<Workout | 'new' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,6 +39,9 @@ export default function HistoryPage() {
 
   const totalSec = filtered.reduce((s, w) => s + w.exerciseTimeSec, 0);
   const hasFilters = from || to || query || source !== 'all';
+  // While filtering, show every match; otherwise only the latest few until "Show all".
+  const visible = showAll || hasFilters ? filtered : filtered.slice(0, COLLAPSED_COUNT);
+  const hidden = filtered.length - visible.length;
 
   const del = async (w: Workout) => {
     if (!window.confirm(`Delete the workout from ${formatDateLabel(w.date)}${w.startTime ? ` ${w.startTime}` : ''} (${formatDuration(w.exerciseTimeSec)})?`)) return;
@@ -75,12 +82,12 @@ export default function HistoryPage() {
         ) : filtered.length === 0 ? (
           <div className="empty">
             {workouts.length === 0
-              ? <p className="muted">No workouts saved yet. Complete one on the <a href="#/trainer">Trainer</a>, add one manually, or import a CSV below.</p>
+              ? <p className="muted">No workouts saved yet. Complete one on the <a href="#/trainer">Trainer</a>, add one manually, or import a CSV under Backup below.</p>
               : <p className="muted">No workouts match the filters.</p>}
           </div>
         ) : (
           <ul className="workout-list">
-            {filtered.map((w) => {
+            {visible.map((w) => {
               const open = expanded === w.id;
               return (
                 <li key={w.id} className={open ? 'open' : ''}>
@@ -108,11 +115,25 @@ export default function HistoryPage() {
             })}
           </ul>
         )}
+        {hidden > 0 && (
+          <button className="btn ghost show-all" onClick={() => setShowAll(true)}>
+            Show all {filtered.length} workouts ▾
+          </button>
+        )}
+        {showAll && !hasFilters && filtered.length > COLLAPSED_COUNT && (
+          <button className="btn ghost show-all" onClick={() => setShowAll(false)}>Show only the latest {COLLAPSED_COUNT} ▴</button>
+        )}
       </section>
 
       <DrivePanel />
-      <DataPanel />
-      <SongPanel disabled={engine.phase === 'song' || engine.phase === 'rest'} />
+
+      <details className="card more-panel">
+        <summary>Backup &amp; song file</summary>
+        <div className="more-body">
+          <DataPanel />
+          <SongPanel disabled={engine.phase === 'song' || engine.phase === 'rest'} />
+        </div>
+      </details>
 
       {editing && (
         <Modal title={editing === 'new' ? 'Add workout' : 'Edit workout'} onClose={() => setEditing(null)}>
