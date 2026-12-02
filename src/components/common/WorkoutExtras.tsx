@@ -1,9 +1,9 @@
-import { FAIL_POINTS, FEELINGS, type FailPoint, type Workout } from '../../types/workout';
+import { FEELINGS, type Workout } from '../../types/workout';
 
-export type Extras = Pick<Workout, 'feeling' | 'effort' | 'failedAt' | 'sleepHours'>;
+export type Extras = Pick<Workout, 'feeling' | 'effort' | 'sleepHours'>;
 
 export const extrasOf = (w?: Partial<Workout>): Extras => ({
-  feeling: w?.feeling, effort: w?.effort, failedAt: w?.failedAt, sleepHours: w?.sleepHours,
+  feeling: w?.feeling, effort: w?.effort, sleepHours: w?.sleepHours,
 });
 
 const EFFORT_HINT: Record<number, string> = {
@@ -45,16 +45,6 @@ export default function WorkoutExtras({ value, sleepText, onChange, onSleepText 
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
             <button key={n} type="button" className={`chip num ${value.effort === n ? 'on' : ''}`}
               aria-pressed={value.effort === n} onClick={() => toggle('effort', n)} title={hintFor(n)}>{n}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="extras-group">
-        <span className="extras-label">What gave out first?</span>
-        <div className="chips" role="group" aria-label="What gave out first">
-          {FAIL_POINTS.map((f) => (
-            <button key={f.value} type="button" className={`chip ${value.failedAt === f.value ? 'on' : ''}`}
-              aria-pressed={value.failedAt === f.value} onClick={() => toggle('failedAt', f.value as FailPoint)}>{f.label}</button>
           ))}
         </div>
       </div>

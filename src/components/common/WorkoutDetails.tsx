@@ -1,4 +1,4 @@
-import { FAIL_POINTS, FEELINGS, type Workout } from '../../types/workout';
+import { FEELINGS, type Workout } from '../../types/workout';
 import { formatDuration } from '../../utils/time';
 
 export function SourceBadge({ source }: { source: Workout['source'] }) {
@@ -21,7 +21,6 @@ export default function WorkoutDetails({ w }: { w: Workout }) {
         <div><dt>Rest</dt><dd className="mono">{w.restDurationSec != null ? formatDuration(w.restDurationSec) : '–'}</dd></div>
         {w.feeling != null && <div><dt>Feeling</dt><dd>{feelingText(w.feeling)}</dd></div>}
         {w.effort != null && <div><dt>Effort</dt><dd>{w.effort}/10</dd></div>}
-        {w.failedAt && <div><dt>Gave out first</dt><dd>{FAIL_POINTS.find((f) => f.value === w.failedAt)?.label ?? w.failedAt}</dd></div>}
         {w.sleepHours != null && <div><dt>Sleep</dt><dd>{w.sleepHours} h</dd></div>}
         <div><dt>Source</dt><dd><SourceBadge source={w.source} /></dd></div>
       </dl>

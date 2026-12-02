@@ -1,17 +1,3 @@
-/** What gave out first when the workout ended. */
-export type FailPoint = 'arms' | 'chest' | 'shoulders' | 'core' | 'legs' | 'breath' | 'mind' | 'other';
-
-export const FAIL_POINTS: { value: FailPoint; label: string }[] = [
-  { value: 'arms', label: 'Arms' },
-  { value: 'chest', label: 'Chest' },
-  { value: 'shoulders', label: 'Shoulders' },
-  { value: 'core', label: 'Core' },
-  { value: 'legs', label: 'Legs' },
-  { value: 'breath', label: 'Breath' },
-  { value: 'mind', label: 'Head / motivation' },
-  { value: 'other', label: 'Other' },
-];
-
 export const FEELINGS: { value: number; emoji: string; label: string }[] = [
   { value: 1, emoji: '😫', label: 'Awful' },
   { value: 2, emoji: '😕', label: 'Meh' },
@@ -47,8 +33,6 @@ export interface Workout {
   feeling?: number;
   /** Effort / RPE, 1 (very easy) .. 10 (max). Optional. */
   effort?: number;
-  /** What gave out first. Optional. */
-  failedAt?: FailPoint;
   /** Hours slept the night before. Optional. */
   sleepHours?: number;
   source: WorkoutSource;

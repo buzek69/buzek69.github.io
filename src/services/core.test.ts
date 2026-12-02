@@ -282,16 +282,16 @@ describe('Google Drive sync merge', () => {
 
 describe('workout extras (feeling, effort, fail point, sleep)', () => {
   it('round-trips through CSV and validates ranges', () => {
-    const src = [w({ id: 'x1', feeling: 4, effort: 8, failedAt: 'chest', sleepHours: 7.5 }), w({ id: 'x2' })];
+    const src = [w({ id: 'x1', feeling: 4, effort: 8, sleepHours: 7.5 }), w({ id: 'x2' })];
     const { workouts, errors } = csvToWorkouts(workoutsToCsv(src));
     expect(errors).toEqual([]);
     const a = workouts.find((x) => x.id === 'x1')!;
-    expect([a.feeling, a.effort, a.failedAt, a.sleepHours]).toEqual([4, 8, 'chest', 7.5]);
+    expect([a.feeling, a.effort, a.sleepHours]).toEqual([4, 8, 7.5]);
     const b = workouts.find((x) => x.id === 'x2')!;
-    expect([b.feeling, b.effort, b.failedAt, b.sleepHours]).toEqual([undefined, undefined, undefined, undefined]);
-    const bad = csvToWorkouts('date;exercise_time_sec;feeling;failed_at;sleep\n2026-11-01;200;6;;\n2026-11-02;200;3;Chest;7,5\n');
+    expect([b.feeling, b.effort, b.sleepHours]).toEqual([undefined, undefined, undefined]);
+    const bad = csvToWorkouts('date;exercise_time_sec;feeling;sleep\n2026-11-01;200;6;\n2026-11-02;200;3;7,5\n');
     expect(bad.errors).toHaveLength(1);
-    expect(bad.workouts[0]).toMatchObject({ feeling: 3, failedAt: 'chest', sleepHours: 7.5 });
+    expect(bad.workouts[0]).toMatchObject({ feeling: 3, sleepHours: 7.5 });
   });
 });
 

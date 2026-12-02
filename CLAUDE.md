@@ -83,8 +83,8 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
 - **CSV import must stay idempotent**: duplicates are skipped by id or by date + start time + exercise time + songs + notes.
   Accept comma/semicolon/tab, `YYYY-MM-DD` or `D.M.YYYY`, and seconds or `m:ss`. Keep `README.md`'s column list in sync.
 - **Loopback only.** The server binds to localhost and PUT requests are rejected unless their `Origin` is the app's own localhost origin. Don't expose it to the network.
-- **Optional workout extras**: `feeling` 1-5, `effort` 1-10, `failedAt` (`FailPoint`), `sleepHours`. Entered on the
-  review screen and in the edit form via `components/common/WorkoutExtras.tsx`; CSV columns `feeling, effort, failed_at, sleep_hours`.
+- **Optional workout extras**: `feeling` 1-5, `effort` 1-10, `sleepHours`. Entered on the
+  review screen and in the edit form via `components/common/WorkoutExtras.tsx`; CSV columns `feeling, effort, sleep_hours`.
   Old workouts simply lack them; analysis must treat missing as unknown, not zero.
 - **`exercise` field**: every workout carries `exercise: 'bsu'`. It exists so other programs can be added later;
   keep it when changing the model.
