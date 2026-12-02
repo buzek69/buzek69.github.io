@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+Notes for AI assistants working on this repo. User-facing docs are in `README.md`; read it first.
+
+## What this is
+
+Bring Sally Up Trainer: a local, offline React 18 + TypeScript + Vite app (charts with Recharts) for one user on Windows.
+It has three hash-routed pages (`#trainer`, `#progress`, `#history`, see `src/hooks/useHashRoute.ts`).
+It has no backend except a tiny Node server, no accounts and no external network calls. Keep it that way.
+
+## Commands
+
+```bash
+npm test           # vitest unit tests (src/services/core.test.ts)
+npm run typecheck  # tsc -b
+npm run build      # tsc -b && vite build -> dist/
+npm run dev        # Vite dev server on http://localhost:5173
+npm start          # node server.mjs --open (serves dist/)
+```
+
+Before finishing a code change, run `npm test` and `npm run typecheck`. The user runs the built app through `start.bat`,
+which only builds when `dist/` is missing, so tell them to run `start.bat --rebuild` after source changes.
+Files in `public/` (MP3, timeline JSON) are served live by `server.mjs` before `dist/` and need no rebuild.
+
+## Layout
+
+- `src/services/`: all business logic, no React.
+  - `timerService.ts`: `WorkoutEngine`, the state machine `idle -> song -> rest -> song ... -> review -> idle`.
+    `getEngine()` is a singleton; UI reads it through `useSyncExternalStore` (`hooks/useEngine.ts`).
+  - `audioService.ts`: a single shared `<audio>` element (`getAudio()`).
+  - `timelineService.ts`: parses `public/data/bsu-timeline.json` and answers "what movement is it at time t".
+  - `workoutStore.ts`: in-memory cache of workouts backed by IndexedDB (`storageService.ts`). Every mutation goes
+    DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`) and the linked CSV (`fileSyncService.ts`).
+  - `csvService.ts`: CSV import/export and `dedupeImport`. `statsService.ts`: daily aggregation for Progress.
+- `src/pages/`, `src/components/`: UI. `src/types/`: shared model (`Workout`, `TimelineEvent`). `src/utils/time.ts`: date/duration helpers.
+- `server.mjs`: production static server plus `/api/workouts`; `--open` / `--stop` (PID in `.server.pid`).
+- `workoutFileApi.mjs`: the `/api/workouts` GET/PUT handler, shared by `server.mjs` and the Vite dev plugin in
+  `vite.config.ts`, so dev and production use the same data file.
+
+## Rules that matter
+
+- **Timing never drifts.** Song time comes only from the audio element's `currentTime`/`ended`; rest uses absolute
+  `performance.now()` deadlines. Don't replace these with accumulating `setInterval` counters.
+- **Exercise time** = full length of every completed song + elapsed part of the final song. Rest and pauses never
+  count (`computeExerciseTime`). `sessionDurationSec` is wall-clock and does include them.
+- **Dates are local.** `Workout.date` is the local `YYYY-MM-DD`; never derive it from a UTC ISO string
+  (use `toLocalDateKey`). Durations are always seconds.
+- **Nothing saves automatically after a workout.** FAIL leads to the review screen, where the user chooses Save or Discard.
+  An in-progress session is persisted to `localStorage` (`bsu.activeSession`) only for crash recovery.
+- **Sync model:** IndexedDB is the working copy. On startup it merges both ways with `data/workouts.json`
+  (`mergeWorkouts`, newer `updatedAt` wins). Writes to the file are atomic, with one backup per day in `data/backups/` (30 kept).
+  The data dir can be moved with `BSU_DATA_DIR`.
+- **CSV import must stay idempotent**: duplicates are skipped by id or by date + start time + exercise time + songs + notes.
+  Accept comma/semicolon/tab, `YYYY-MM-DD` or `D.M.YYYY`, and seconds or `m:ss`. Keep `README.md`'s column list in sync.
+- **Loopback only.** The server binds to localhost and PUT requests are rejected unless their `Origin` is the app's own localhost origin. Don't expose it to the network.
+- **`exercise` field**: every workout carries `exercise: 'bsu'`. It exists so other programs can be added later;
+  keep it when changing the model.
+- Keyboard shortcuts (Space = start/pause, Enter = FAIL) are handled in the capture phase in `TrainerPage.tsx` and
+  are ignored while typing in inputs or while the timeline recorder is open.
+
+## Data and privacy
+
+`public/audio/*.mp3` (copyrighted), `data/` and `my-workouts.csv` hold the user's own audio and workout data and are
+gitignored. Never commit them or send their contents anywhere. The movement timeline (`public/data/bsu-timeline.json`)
+was recorded by the user; don't regenerate or overwrite it unless asked.
+
+## Testing
+
+Tests live in `src/services/core.test.ts` (time utils, exercise time, CSV, timeline, daily series, merge).
+Add tests there for changes to pure logic. The engine and UI have no automated tests; check those in the running app.

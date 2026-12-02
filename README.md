@@ -74,7 +74,7 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
 
 - **Workout file:** every save, edit, delete and import is written automatically to **`data\workouts.json`** in the app
   folder (no picker, no permission prompts). It is plain JSON you can copy anywhere. Before the first write of each day
-  the previous file is copied to `dataackups\workouts-YYYY-MM-DD.json`, and the last 30 daily copies are kept.
+  the previous file is copied to `data\backups\workouts-YYYY-MM-DD.json`, and the last 30 daily copies are kept.
   Set the `BSU_DATA_DIR` environment variable to keep the file somewhere else (for example a synced folder).
 - The browser's **IndexedDB** (for `http://localhost:5173`) is the working copy. On every start the app merges it with
   the workout file in both directions: if the browser's data was cleared, everything is restored from the file; if the
