@@ -9,7 +9,9 @@ import RestCountdown from '../components/Trainer/RestCountdown';
 import ReviewScreen from '../components/Trainer/ReviewScreen';
 import TimelineRecorder from '../components/Trainer/TimelineRecorder';
 import { SongMissingBanner, useSongPicker } from '../components/Trainer/SongPicker';
-import { formatDuration, formatDateLabel } from '../utils/time';
+import { useWorkouts } from '../hooks/useWorkouts';
+import { dayStreak } from '../services/insightsService';
+import { formatDuration, formatDateLabel, todayKey } from '../utils/time';
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -29,6 +31,7 @@ export default function TrainerPage() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [recovered, setRecovered] = useState<WorkoutDraft | null>(null);
   const errorPicker = useSongPicker();
+  const { workouts, loaded } = useWorkouts();
 
   const active = s.phase === 'song' || s.phase === 'rest';
 
@@ -125,33 +128,23 @@ export default function TrainerPage() {
         </div>
       )}
 
-      <div className="trainer-grid">
-        <section className="stage">
-          {s.phase === 'rest'
-            ? <RestCountdown remaining={s.restRemaining} duration={s.restDuration} nextRound={s.round} paused={s.paused} />
-            : <MovementIndicator timeline={timeline} position={s.songPosition} paused={s.paused} idle={s.phase === 'idle'} />}
-        </section>
+      {s.phase === 'idle' && loaded && <StreakBadge workouts={workouts} />}
 
-        <aside className="side">
-          <div className="card timer-card">
-            <div className="eyebrow">{s.phase === 'rest' ? 'Song (resting)' : 'Song'}</div>
-            <div className="timer mono">{formatDuration(s.songPosition)}</div>
-            <div className="bar"><span style={{ width: `${songPct}%` }} /></div>
-            <div className="muted mono small">{formatDuration(s.songPosition)} / {s.songDuration ? formatDuration(s.songDuration) : '--:--'}</div>
-          </div>
-          <div className="card stats-card">
-            <div>
-              <div className="eyebrow">Total exercise time</div>
-              <div className="stat-big mono">{formatDuration(s.exerciseTimeSec)}</div>
-            </div>
-            <div className="stat-row">
-              <div><div className="eyebrow">Round</div><div className="stat-mid">{active ? s.round : '–'}</div></div>
-              <div><div className="eyebrow">Completed</div><div className="stat-mid">{s.completedSongs}</div></div>
-              <div><div className="eyebrow">Rest</div><div className="stat-mid mono">{s.phase === 'rest' ? formatDuration(Math.ceil(s.restRemaining)) : formatDuration(s.restDuration)}</div></div>
-            </div>
-          </div>
-        </aside>
-      </div>
+      <section className={`clock ${s.phase === 'rest' ? 'resting' : ''}`} aria-label="Song time">
+        <div className="clock-time mono">{formatDuration(s.songPosition)}</div>
+        <div className="bar clock-bar"><span style={{ width: `${songPct}%` }} /></div>
+        <div className="clock-meta muted">
+          <span>of <span className="mono">{s.songDuration ? formatDuration(s.songDuration) : '--:--'}</span></span>
+          {active && <span>Round {s.round}</span>}
+          {active && <span>{s.completedSongs} done</span>}
+        </div>
+      </section>
+
+      <section className="stage">
+        {s.phase === 'rest'
+          ? <RestCountdown remaining={s.restRemaining} duration={s.restDuration} nextRound={s.round} paused={s.paused} />
+          : <MovementIndicator timeline={timeline} position={s.songPosition} paused={s.paused} idle={s.phase === 'idle'} />}
+      </section>
 
       <div className="controls">
         {!active ? (
@@ -206,6 +199,25 @@ function RestSetting({ value, disabled, onChange }: { value: number; disabled: b
         <button className="btn ghost icon" disabled={disabled || value >= 3600} onClick={() => onChange(Math.min(3600, value + 15))} aria-label="Increase rest by 15 seconds">+</button>
       </div>
       {disabled && <span className="muted small">Locked during a workout</span>}
+    </div>
+  );
+}
+
+function StreakBadge({ workouts }: { workouts: Parameters<typeof dayStreak>[0] }) {
+  const { current, longest, doneToday } = dayStreak(workouts, todayKey());
+  const text = current === 0
+    ? 'Start a streak today'
+    : `${current} day${current === 1 ? '' : 's'} in a row`;
+  const sub = current === 0
+    ? (longest > 0 ? `Best: ${longest} day${longest === 1 ? '' : 's'}` : '')
+    : doneToday
+      ? (current >= longest ? 'Your best streak yet!' : `Best: ${longest} days`)
+      : 'Train today to keep it going';
+  return (
+    <div className={`streak ${current > 0 ? 'on' : ''} ${current > 0 && !doneToday ? 'pending' : ''}`}>
+      <span className="streak-flame" aria-hidden>{current > 0 ? '🔥' : '💤'}</span>
+      <strong>{text}</strong>
+      {sub && <span className="streak-sub">{sub}</span>}
     </div>
   );
 }

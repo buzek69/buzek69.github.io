@@ -327,8 +327,8 @@ describe('insights', () => {
     expect(t.targetDate).toBe('2026-12-07'); // fit is 900 s on Dec 1, needs 60 s more at 10 s/day
   });
 
-  it('counts week streaks, rest gaps, reps and fail moments', async () => {
-    const { weekStreak, restGapGroups, repsFor, failMoments } = await import('./insightsService');
+  it('counts week streaks, rest gaps and reps', async () => {
+    const { weekStreak, restGapGroups, repsFor } = await import('./insightsService');
     const dates = ['2026-11-02', '2026-11-10', '2026-11-12', '2026-11-16', '2026-11-30'];
     const list = dates.map((date, i) => w({ id: `k${i}`, date, finalSongSec: 25, completedSongs: 1 }));
     // Weeks of Nov 2, 9, 16 in a row; Nov 23 missing; Nov 30 = this week.
@@ -342,8 +342,17 @@ describe('insights', () => {
       { time: 20, action: 'DOWN' as const }, { time: 22, action: 'HOLD_DOWN' as const },
     ];
     expect(repsFor(list[0], events)).toBe(2 + 2); // one full song (2 downs) + 2 downs before 0:25
-    const fm = failMoments(list, events)!;
-    expect(fm.byAction.find((a) => a.action === 'HOLD_DOWN')!.n).toBe(5);
-    expect(fm.medianSec).toBe(25);
+  });
+});
+
+describe('daily streak', () => {
+  it('counts consecutive days and stays alive until today ends', async () => {
+    const { dayStreak } = await import('./insightsService');
+    const list = ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-28', '2026-11-30', '2026-12-01', '2026-12-01']
+      .map((date, i) => w({ id: `d${i}`, date }));
+    expect(dayStreak(list, '2026-12-01')).toEqual({ current: 2, longest: 3, doneToday: true });
+    expect(dayStreak(list, '2026-12-02')).toEqual({ current: 2, longest: 3, doneToday: false });
+    expect(dayStreak(list, '2026-12-03').current).toBe(0);
+    expect(dayStreak([w({ date: '2026-12-01', exerciseTimeSec: 0 })], '2026-12-01').current).toBe(0);
   });
 });

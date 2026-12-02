@@ -170,16 +170,22 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .banner ul { margin: 6px 0 0; padding-left: 18px; }
 
 /* ---------- Trainer ---------- */
-.trainer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
-.stage { min-height: 420px; display: flex; }
-.side { display: flex; flex-direction: column; gap: 16px; }
-.timer-card .timer { font-size: 3.4rem; font-weight: 700; line-height: 1.05; margin: 4px 0 10px; }
+.streak {
+  align-self: center; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; font-size: 1rem;
+}
+.streak.on { border-color: var(--down); }
+.streak.pending { border-style: dashed; }
+.streak-flame { font-size: 1.3rem; line-height: 1; }
+.streak-sub { color: var(--text-muted); font-size: 0.88rem; }
+.clock { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.clock-time { font-size: clamp(5.5rem, 24vw, 10rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; }
+.clock.resting .clock-time { color: var(--text-muted); }
+.clock-bar { width: min(100%, 520px); height: 10px; border-radius: 5px; margin: 4px 0 0; }
+.clock-meta { display: flex; gap: 14px; justify-content: center; font-size: 0.95rem; }
+.stage { min-height: 360px; display: flex; }
 .bar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
 .bar span { display: block; height: 100%; background: var(--text-secondary); border-radius: 4px; }
-.stats-card { display: flex; flex-direction: column; gap: 14px; }
-.stat-big { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
-.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stat-mid { font-size: 1.4rem; font-weight: 700; }
 
 .indicator {
   position: relative; flex: 1;
@@ -414,8 +420,8 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .insight.dim h3 { color: var(--text-secondary); }
 .insight.recipe ul { margin: 0 0 8px; padding-left: 20px; }
 .insight.recipe li { margin: 4px 0; }
-.effect-rows, .count-rows { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
-.effect-row, .count-row {
+.effect-rows { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
+.effect-row {
   display: grid; grid-template-columns: minmax(0, 11rem) minmax(60px, 1fr) 4.2rem; align-items: center; gap: 10px;
   padding: 4px 0; font-size: 0.88rem;
 }
@@ -427,8 +433,6 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .effect-bar { position: absolute; top: 2px; height: 10px; }
 .effect-bar.pos { background: var(--cal-3); border-radius: 0 4px 4px 0; }
 .effect-bar.neg { background: var(--down); border-radius: 4px 0 0 4px; }
-.count-track { height: 10px; }
-.count-bar { display: block; height: 100%; background: var(--cal-3); border-radius: 0 4px 4px 0; min-width: 2px; }
 
 /* ---------- History ---------- */
 .workout-list { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -465,8 +469,6 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .trainer-grid { grid-template-columns: 1fr; }
-  .side { display: grid; grid-template-columns: 1fr 1fr; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -478,13 +480,6 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
   .indicator { padding: 20px 16px 26px; gap: 12px; }
   .ind-main { gap: 8px; flex-direction: column; }
   .ind-text { text-align: center; }
-  .side { gap: 10px; }
-  .side .card { padding: 12px; }
-  .timer-card .timer { font-size: 2rem; margin: 2px 0 8px; }
-  .stats-card { gap: 8px; }
-  .stat-big { font-size: 1.6rem; }
-  .stat-row { grid-template-columns: repeat(2, 1fr); }
-  .stat-row > div:nth-child(3) { display: none; }
   .stat-mid { font-size: 1.1rem; }
   /* Keep PAUSE / FAIL reachable without scrolling. */
   .controls {
@@ -503,7 +498,7 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 }
 
 @media (max-width: 640px) {
-  .effect-row, .count-row { grid-template-columns: minmax(0, 8.5rem) minmax(40px, 1fr) 3.6rem; gap: 6px; font-size: 0.82rem; }
+  .effect-row { grid-template-columns: minmax(0, 8.5rem) minmax(40px, 1fr) 3.6rem; gap: 6px; font-size: 0.82rem; }
   .chip .chip-text { font-size: 0.8rem; }
   .chips:has(.feeling) { flex-wrap: nowrap; gap: 4px; }
   .chip.feeling { flex: 1 1 0; flex-direction: column; gap: 2px; padding: 6px 0; border-radius: 10px; justify-content: center; min-width: 0; }

@@ -1,22 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Workout } from '../../types/workout';
-import type { MovementAction, TimelineEvent } from '../../types/timeline';
+import type { TimelineEvent } from '../../types/timeline';
 import { loadTimeline } from '../../services/timelineService';
 import {
   EFFORT_ORDER, FEELING_ORDER, REST_ORDER, SLEEP_ORDER, TIME_ORDER, WEEKDAY_ORDER,
-  analysable, effortGroup, failMoments, failPointCounts, feelingGroup, groupEffects, repsFor,
+  analysable, effortGroup, feelingGroup, groupEffects, repsFor,
   residuals, restGapGroups, sleepGroup, timeOfDay, trend, weekStreak, weekday, type GroupStat,
 } from '../../services/insightsService';
 import { addDays, formatDateLabel, formatDuration, todayKey } from '../../utils/time';
 
 const signed = (sec: number) => `${sec < 0 ? '−' : '+'}${formatDuration(Math.abs(Math.round(sec)))}`;
-
-const ACTION_LABEL: Record<MovementAction, string> = {
-  DOWN: 'Going down',
-  HOLD_DOWN: 'Holding at the bottom',
-  UP: 'Going up',
-  HOLD_UP: 'Holding at the top',
-};
 
 /** Effects need this many workouts in a group before they're named as a pattern. */
 const STRONG_N = 3;
@@ -42,8 +35,6 @@ export default function InsightsView({ workouts }: { workouts: Workout[] }) {
       last30: usable.filter((w) => w.date > addDays(today, -30)).length,
       reps: events.length ? usable.reduce((s, w) => s + repsFor(w, events), 0) : null,
       bestReps: events.length ? Math.max(0, ...usable.map((w) => repsFor(w, events))) : null,
-      fails: failMoments(workouts, events),
-      failPoints: failPointCounts(workouts),
       rested: groupEffects(workouts, res, (w) => rest.get(w.date) ?? null, REST_ORDER),
       timeOfDay: groupEffects(workouts, res, timeOfDay, TIME_ORDER),
       weekday: groupEffects(workouts, res, weekday, WEEKDAY_ORDER),
@@ -114,27 +105,6 @@ export default function InsightsView({ workouts }: { workouts: Workout[] }) {
       <EffectCard title="Sleep the night before" stats={data.sleep} rated={data.rated.sleep} />
       <EffectCard title="How hard it felt" stats={data.effort} rated={data.rated.effort}
         note="Hard workouts that still come out above your usual mean you're pushing well." />
-
-      {(data.fails || data.failPoints.length > 0) && (
-        <section className="card insight">
-          <h3>Where you fail</h3>
-          {data.fails && (
-            <>
-              <p>
-                You typically fail about <strong className="mono">{formatDuration(data.fails.medianSec)}</strong> into the last song,
-                most often while <strong>{ACTION_LABEL[topAction(data.fails.byAction)].toLowerCase()}</strong>.
-              </p>
-              <CountBars rows={data.fails.byAction.map((a) => ({ label: ACTION_LABEL[a.action], n: a.n }))} />
-            </>
-          )}
-          {data.failPoints.length > 0 && (
-            <>
-              <h4>What gave out first</h4>
-              <CountBars rows={data.failPoints} />
-            </>
-          )}
-        </section>
-      )}
     </div>
   );
 }
@@ -180,21 +150,6 @@ function EffectCard({ title, stats, rated, empty, note }: {
   );
 }
 
-function CountBars({ rows }: { rows: { label: string; n: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.n));
-  return (
-    <div className="count-rows">
-      {rows.map((r) => (
-        <div key={r.label} className="count-row" title={`${r.label}: ${r.n}`}>
-          <span className="effect-label">{r.label}</span>
-          <span className="count-track"><span className="count-bar" style={{ width: `${(r.n / max) * 100}%` }} /></span>
-          <span className="effect-value mono">{r.n}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Tile({ label, value, sub, mono }: { label: string; value: string; sub?: string; mono?: boolean }) {
   return (
     <div className="tile">
@@ -203,10 +158,6 @@ function Tile({ label, value, sub, mono }: { label: string; value: string; sub?:
       {sub && <div className="small muted">{sub}</div>}
     </div>
   );
-}
-
-function topAction(rows: { action: MovementAction; n: number }[]): MovementAction {
-  return rows.reduce((a, b) => (b.n > a.n ? b : a)).action;
 }
 
 /** The clearly-best group of each category, phrased as a list. */

@@ -38,6 +38,9 @@ The first launch installs dependencies and builds the app (about a minute). Late
 | Pause / resume | PAUSE / RESUME | Space |
 | Fail (end workout) | FAIL | Enter |
 
+The page shows the song time as a big clock with the move instructions under it, and (before you start) your
+**daily streak**: how many days in a row you've trained. Today without a workout yet doesn't break it until midnight.
+
 Each round is song, then rest (default 60 s, adjustable on the page), then the next song, repeating until you press FAIL.
 All song timing comes from the audio playback position, and rest countdowns use absolute deadlines, so nothing drifts.
 After FAIL you review the result and choose **Save** or **Discard**. Nothing is saved automatically.
@@ -81,7 +84,7 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
   per week with a forecast of when you'll pass the next whole minute, a "your best workouts happen..." summary, and how
   rest days, time of day, weekday, feeling, sleep and effort relate to your result. Each comparison is against *your usual
   level at that time* (the mean of the 6 nearest workouts by date), so getting stronger over time doesn't bias it.
-  It also shows where in the song you usually fail (which movement) and what gives out first. It needs 4+ workouts.
+  It needs 4+ workouts.
 - **History:** search, date and source filters, details, edit, delete and **+ Add workout** (manual entry).
   Durations accept `3:30` or seconds (`210`).
 

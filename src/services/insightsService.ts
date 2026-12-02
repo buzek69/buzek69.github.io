@@ -1,6 +1,5 @@
-import { FAIL_POINTS, FEELINGS, type Workout } from '../types/workout';
-import type { MovementAction, TimelineEvent } from '../types/timeline';
-import { getInstructionAt } from './timelineService';
+import { FEELINGS, type Workout } from '../types/workout';
+import type { TimelineEvent } from '../types/timeline';
 import { addDays, diffDays, fromDateKey } from '../utils/time';
 
 /**
@@ -213,7 +212,7 @@ export function weekStreak(workouts: Workout[], today: string): { current: numbe
   return { current, longest };
 }
 
-// ---------- reps and fail moments (need the movement timeline) ----------
+// ---------- reps (need the movement timeline) ----------
 
 const downsUpTo = (events: TimelineEvent[], t: number) => events.filter((e) => e.action === 'DOWN' && e.time <= t).length;
 
@@ -223,38 +222,6 @@ export function repsFor(w: Workout, events: TimelineEvent[]): number {
   return w.completedSongs * perSong + downsUpTo(events, w.finalSongSec ?? 0);
 }
 
-export interface FailMoments {
-  /** Which movement the song was at when FAIL was pressed. */
-  byAction: { action: MovementAction; n: number }[];
-  /** Median position in the final song, seconds. */
-  medianSec: number;
-  n: number;
-}
-
-export function failMoments(workouts: Workout[], events: TimelineEvent[]): FailMoments | null {
-  if (events.length === 0) return null;
-  const at = analysable(workouts).filter((w) => w.finalSongSec != null && w.finalSongSec > 0).map((w) => w.finalSongSec!);
-  if (at.length < 3) return null;
-  const counts = new Map<MovementAction, number>();
-  for (const t of at) {
-    const a = getInstructionAt(events, t).current?.action;
-    if (a) counts.set(a, (counts.get(a) ?? 0) + 1);
-  }
-  const order: MovementAction[] = ['DOWN', 'HOLD_DOWN', 'UP', 'HOLD_UP'];
-  return {
-    byAction: order.map((action) => ({ action, n: counts.get(action) ?? 0 })),
-    medianSec: median(at),
-    n: at.length,
-  };
-}
-
-export function failPointCounts(workouts: Workout[]): { label: string; n: number }[] {
-  const counts = new Map<string, number>();
-  for (const w of workouts) if (w.failedAt) counts.set(w.failedAt, (counts.get(w.failedAt) ?? 0) + 1);
-  return FAIL_POINTS.filter((f) => counts.has(f.value))
-    .map((f) => ({ label: f.label, n: counts.get(f.value)! }))
-    .sort((a, b) => b.n - a.n);
-}
 
 // ---------- helpers ----------
 
@@ -262,8 +229,26 @@ export function mean(xs: number[]): number {
   return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0;
 }
 
-export function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+/**
+ * Daily streak: consecutive calendar days with a workout (exercise time > 0), ending today,
+ * or ending yesterday while today has no workout yet (the streak is still alive until midnight).
+ */
+export function dayStreak(workouts: Workout[], today: string): { current: number; longest: number; doneToday: boolean } {
+  const days = new Set(analysable(workouts).map((w) => w.date));
+  const doneToday = days.has(today);
+  let d = doneToday ? today : addDays(today, -1);
+  let current = 0;
+  while (days.has(d)) {
+    current++;
+    d = addDays(d, -1);
+  }
+  let longest = 0;
+  for (const day of days) {
+    if (days.has(addDays(day, -1))) continue; // not the start of a run
+    let n = 0;
+    let c = day;
+    while (days.has(c)) { n++; c = addDays(c, 1); }
+    longest = Math.max(longest, n);
+  }
+  return { current, longest, doneToday };
 }

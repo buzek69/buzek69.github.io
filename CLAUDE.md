@@ -61,6 +61,7 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
   - `insightsService.ts`: pure analysis for the Progress "Insights" tab (`components/Progress/InsightsView.tsx`).
     Group comparisons use `residuals()` (time minus the mean of the 6 nearest workouts by date), never raw averages,
     so long-term progress doesn't masquerade as an effect. Reps = DOWN cues in the timeline up to the exercise time.
+    `dayStreak()` drives the streak badge on the Trainer. (A "where you fail" analysis was removed at the user's request.)
 - `src/pages/`, `src/components/`: UI. `src/types/`: shared model (`Workout`, `TimelineEvent`). `src/utils/time.ts`: date/duration helpers.
 - `server.mjs`: production static server plus `/api/workouts`; `--open` / `--stop` (PID in `.server.pid`).
 - `workoutFileApi.mjs`: the `/api/workouts` GET/PUT handler, shared by `server.mjs` and the Vite dev plugin in
