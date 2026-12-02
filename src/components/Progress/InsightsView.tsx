@@ -3,9 +3,9 @@ import type { Workout } from '../../types/workout';
 import type { TimelineEvent } from '../../types/timeline';
 import { loadTimeline } from '../../services/timelineService';
 import {
-  EFFORT_ORDER, FEELING_ORDER, REST_ORDER, SLEEP_ORDER, TIME_ORDER, WEEKDAY_ORDER,
+  EFFORT_ORDER, FEELING_ORDER, REST_ORDER, SLEEP_ORDER, SOLO_ORDER, TIME_ORDER, WEEKDAY_ORDER,
   analysable, effortGroup, feelingGroup, groupEffects, repsFor,
-  residuals, restGapGroups, sleepGroup, timeOfDay, trend, weekStreak, weekday, type GroupStat,
+  partnerStats, residuals, restGapGroups, sleepGroup, soloGroup, timeOfDay, trend, weekStreak, weekday, type GroupStat, type PartnerStat,
 } from '../../services/insightsService';
 import { addDays, formatDateLabel, formatDuration, todayKey } from '../../utils/time';
 
@@ -41,6 +41,8 @@ export default function InsightsView({ workouts }: { workouts: Workout[] }) {
       feeling: groupEffects(workouts, res, feelingGroup, FEELING_ORDER),
       sleep: groupEffects(workouts, res, sleepGroup, SLEEP_ORDER),
       effort: groupEffects(workouts, res, effortGroup, EFFORT_ORDER),
+      solo: groupEffects(workouts, res, soloGroup, SOLO_ORDER),
+      partners: partnerStats(workouts, res),
       rated: {
         feeling: usable.filter((w) => w.feeling != null).length,
         sleep: usable.filter((w) => w.sleepHours != null).length,
@@ -59,7 +61,7 @@ export default function InsightsView({ workouts }: { workouts: Workout[] }) {
   }
 
   const t = data.trend;
-  const recipe = bestConditions([data.rested, data.timeOfDay, data.weekday, data.sleep]);
+  const recipe = bestConditions([data.rested, data.timeOfDay, data.weekday, data.sleep, data.solo]);
 
   return (
     <div className="insights">
@@ -97,6 +99,8 @@ export default function InsightsView({ workouts }: { workouts: Workout[] }) {
           <p className="small muted">Compared with your usual level at the time, so getting stronger over the months doesn't skew it.</p>
         </section>
       )}
+
+      <PartnersCard partners={data.partners} solo={data.solo} />
 
       <EffectCard title="Rest before a workout" stats={data.rested} />
       <EffectCard title="Time of day" stats={data.timeOfDay} empty="Needs at least 2 workouts each at two different times of day (tracked workouts record the start time)." />
@@ -150,6 +154,46 @@ function EffectCard({ title, stats, rated, empty, note }: {
   );
 }
 
+function PartnersCard({ partners, solo }: { partners: PartnerStat[]; solo: GroupStat[] }) {
+  if (partners.length === 0) {
+    return (
+      <section className="card insight dim">
+        <h3>Training partners</h3>
+        <p className="small muted">Pick who you trained with under "Trained with" when you save a workout. Then this shows who you train with most and how you do together.</p>
+      </section>
+    );
+  }
+  const top = partners[0];
+  const max = top.n;
+  const best = partners.filter((p) => p.effect != null && p.n >= STRONG_N).sort((a, b) => b.effect! - a.effect!)[0];
+  const together = solo.find((s) => s.key === 'with');
+  return (
+    <section className="card insight">
+      <h3>Training partners</h3>
+      <p>
+        You train most with <strong>{top.name}</strong> ({top.n} workout{top.n === 1 ? '' : 's'}, last {formatDateLabel(top.last)}).
+        {together && <> With friends you do <strong className="mono">{signed(together.effect)}</strong> vs your usual.</>}
+        {best && best.effect! >= STRONG_SEC && best.name !== top.name && <> Your best results come with <strong>{best.name}</strong> ({signed(best.effect!)}).</>}
+      </p>
+      <div className="effect-rows">
+        {partners.map((p) => (
+          <div key={p.name} className="effect-row"
+            title={`${p.name}: ${p.n} workouts together${p.effect != null ? `, ${signed(p.effect)} vs your usual` : ''}`}>
+            <span className="effect-label">{p.name}</span>
+            <span className="count-track"><span className="count-bar" style={{ width: `${(p.n / max) * 100}%` }} /></span>
+            <span className="effect-value mono">{p.n}×</span>
+          </div>
+        ))}
+      </div>
+      {solo.length > 0 && (
+        <p className="small muted">
+          {solo.map((s) => `${s.label}: ${signed(s.effect)} vs usual (${s.n}×)`).join(' · ')}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Tile({ label, value, sub, mono }: { label: string; value: string; sub?: string; mono?: boolean }) {
   return (
     <div className="tile">
@@ -171,8 +215,10 @@ function bestConditions(categories: GroupStat[][]): string[] {
 }
 
 function phrase(label: string): string {
-  if (/rest day/.test(label)) return `after ${label}`;
+  if (label === 'With friends') return 'when you train with friends';
+  if (label === 'Solo') return 'when you train on your own';
   if (label === 'No rest day') return 'the day after another workout';
+  if (/rest day/.test(label)) return `after ${label}`;
   if (/^(Morning|Afternoon|Evening)/.test(label)) return `in the ${label.split(' ')[0].toLowerCase()}`;
   if (/day$/.test(label)) return `on ${label}s`;
   return `with ${label.toLowerCase()} of sleep`;

@@ -88,6 +88,9 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
 - **Optional workout extras**: `feeling` 1-5, `effort` 1-10, `sleepHours`. Entered on the
   review screen and in the edit form via `components/common/WorkoutExtras.tsx`; CSV columns `feeling, effort, sleep_hours`.
   Old workouts simply lack them; analysis must treat missing as unknown, not zero.
+- **Training partners**: `partners?: string[]` (names) on the workout; CSV column `partners` (comma-separated).
+  `friendsService.ts` derives the friend list from workouts plus names added on this device (localStorage `bsu.friends`);
+  rename/remove rewrite the workouts (`updateWorkouts`). UI: `PartnerPicker` (save screen, edit form), `History/FriendsPanel`.
 - **`exercise` field**: every workout carries `exercise: 'bsu'`. It exists so other programs can be added later;
   keep it when changing the model.
 - Keyboard shortcuts (Space = start/pause, Enter = FAIL) are handled in the capture phase in `TrainerPage.tsx` and

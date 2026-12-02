@@ -16,6 +16,7 @@ export const CSV_COLUMNS = [
   'feeling',
   'effort',
   'sleep_hours',
+  'partners',
   'exercise',
   'created_at',
   'updated_at',
@@ -49,6 +50,7 @@ export function workoutsToCsv(workouts: Workout[], delimiter = ','): string {
       feeling: w.feeling,
       effort: w.effort,
       sleep_hours: w.sleepHours,
+      partners: w.partners?.join(', '),
       exercise: w.exercise,
       created_at: w.createdAt,
       updated_at: w.updatedAt,
@@ -118,6 +120,7 @@ const ALIASES: Record<string, string> = {
   notes: 'notes', note: 'notes', description: 'notes', comment: 'notes',
   feeling: 'feeling', mood: 'feeling', effort: 'effort', rpe: 'effort',
   sleep_hours: 'sleep_hours', sleep: 'sleep_hours',
+  partners: 'partners', partner: 'partners', trained_with: 'partners', friends: 'partners', with: 'partners',
   source: 'source', id: 'id', exercise: 'exercise', created_at: 'created_at', updated_at: 'updated_at',
 };
 
@@ -156,6 +159,16 @@ function parseNum(v: string | undefined, field: string, min: number, max: number
     throw new Error(`invalid ${field} "${v}" (${min}-${max})`);
   }
   return n;
+}
+
+/** "Peter, Jana" (also | or ; between names) -> ['Peter', 'Jana']; empty -> undefined. */
+function parsePartners(v: string | undefined): string[] | undefined {
+  const names: string[] = [];
+  for (const raw of (v ?? '').split(/[|,;]/)) {
+    const n = raw.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (n && !names.some((x) => x.toLowerCase() === n.toLowerCase())) names.push(n);
+  }
+  return names.length ? names : undefined;
 }
 
 export interface CsvImportResult {
@@ -208,6 +221,7 @@ export function csvToWorkouts(text: string, missingTimestamp = new Date().toISOS
         feeling: parseNum(rec.feeling, 'feeling', 1, 5, true),
         effort: parseNum(rec.effort, 'effort', 1, 10, true),
         sleepHours: parseNum(rec.sleep_hours, 'sleep hours', 0, 24, false),
+        partners: parsePartners(rec.partners),
         source,
         createdAt: (rec.created_at ?? '').trim() || now,
         updatedAt: (rec.updated_at ?? '').trim() || now,

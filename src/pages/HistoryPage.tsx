@@ -6,6 +6,7 @@ import Modal from '../components/common/Modal';
 import WorkoutDetails, { SourceBadge } from '../components/common/WorkoutDetails';
 import WorkoutForm from '../components/History/WorkoutForm';
 import DataPanel from '../components/History/DataPanel';
+import FriendsPanel from '../components/History/FriendsPanel';
 import DrivePanel from '../components/History/DrivePanel';
 import { SongPanel } from '../components/Trainer/SongPicker';
 import { useEngine } from '../hooks/useEngine';
@@ -34,7 +35,7 @@ export default function HistoryPage() {
       (!from || w.date >= from) &&
       (!to || w.date <= to) &&
       (source === 'all' || w.source === source) &&
-      (!q || w.notes.toLowerCase().includes(q) || w.date.includes(q)));
+      (!q || w.notes.toLowerCase().includes(q) || w.date.includes(q) || !!w.partners?.some((p) => p.toLowerCase().includes(q))));
   }, [workouts, from, to, query, source]);
 
   const totalSec = filtered.reduce((s, w) => s + w.exerciseTimeSec, 0);
@@ -63,7 +64,7 @@ export default function HistoryPage() {
 
       <section className="card">
         <div className="filter-row">
-          <input type="search" placeholder="Search notes..." value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
+          <input type="search" placeholder="Search notes or friends..." value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
           <div className="row gap-sm wrap">
             <label className="field inline"><span>From</span><input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
             <label className="field inline"><span>To</span><input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
@@ -128,8 +129,9 @@ export default function HistoryPage() {
       <DrivePanel />
 
       <details className="card more-panel">
-        <summary>Backup &amp; song file</summary>
+        <summary>Friends, backup &amp; song file</summary>
         <div className="more-body">
+          <FriendsPanel />
           <DataPanel />
           <SongPanel disabled={engine.phase === 'song' || engine.phase === 'rest'} />
         </div>

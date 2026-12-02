@@ -252,3 +252,38 @@ export function dayStreak(workouts: Workout[], today: string): { current: number
   }
   return { current, longest, doneToday };
 }
+
+// ---------- training partners ----------
+
+export function soloGroup(w: Workout): { key: string; label: string } {
+  return w.partners?.length ? { key: 'with', label: 'With friends' } : { key: 'solo', label: 'Solo' };
+}
+export const SOLO_ORDER = ['solo', 'with'];
+
+export interface PartnerStat {
+  name: string;
+  /** Workouts together. */
+  n: number;
+  last: string;
+  /** Mean difference from your usual when training with them (null with fewer than 2 workouts). */
+  effect: number | null;
+}
+
+/** Per friend: workouts together and how you do with them. Most frequent first. */
+export function partnerStats(workouts: Workout[], res: Map<string, number>): PartnerStat[] {
+  const map = new Map<string, { name: string; n: number; last: string; effects: number[] }>();
+  for (const w of analysable(workouts)) {
+    for (const name of new Set(w.partners ?? [])) {
+      const key = name.toLocaleLowerCase();
+      const e = map.get(key) ?? { name, n: 0, last: w.date, effects: [] };
+      e.n++;
+      if (w.date > e.last) e.last = w.date;
+      const r = res.get(w.id);
+      if (r !== undefined) e.effects.push(r);
+      map.set(key, e);
+    }
+  }
+  return [...map.values()]
+    .map((e) => ({ name: e.name, n: e.n, last: e.last, effect: e.effects.length >= 2 ? mean(e.effects) : null }))
+    .sort((a, b) => b.n - a.n || b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
+}

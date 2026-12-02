@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Workout } from '../../types/workout';
 import { saveWorkout } from '../../services/workoutStore';
 import { getAudio } from '../../services/audioService';
+import PartnerPicker from '../common/PartnerPicker';
 import WorkoutExtras, { extrasOf, parseSleep, type Extras } from '../common/WorkoutExtras';
 import { formatDuration, isValidDateKey, parseDuration, todayKey } from '../../utils/time';
 
@@ -23,6 +24,7 @@ export default function WorkoutForm({ existing, onDone }: Props) {
   const [rest, setRest] = useState(durText(existing?.restDurationSec));
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [extras, setExtras] = useState<Extras>(extrasOf(existing));
+  const [partners, setPartners] = useState<string[]>(existing?.partners ?? []);
   const [sleepText, setSleepText] = useState(existing?.sleepHours != null ? String(existing.sleepHours) : '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -89,6 +91,7 @@ export default function WorkoutForm({ existing, onDone }: Props) {
         notes: notes.trim(),
         ...extras,
         sleepHours: sleepHours ?? undefined,
+        partners: partners.length ? partners : undefined,
         source: existing?.source ?? 'manual',
       });
       onDone();
@@ -126,6 +129,9 @@ export default function WorkoutForm({ existing, onDone }: Props) {
       <Field label="Description / notes">
         <textarea rows={3} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
       </Field>
+      <div className="extras">
+        <PartnerPicker value={partners} onChange={setPartners} />
+      </div>
       <WorkoutExtras value={extras} sleepText={sleepText} onChange={setExtras} onSleepText={setSleepText} />
       {errors.sleep && <p className="error-text small">{errors.sleep}</p>}
       {existing && <p className="small muted">Source: {existing.source === 'tracked' ? 'automatically tracked' : 'manually entered'} (kept when editing).</p>}

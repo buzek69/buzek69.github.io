@@ -35,6 +35,8 @@ export interface Workout {
   effort?: number;
   /** Hours slept the night before. Optional. */
   sleepHours?: number;
+  /** Names of the friends trained with (in person or in a shared room). Empty / missing = solo. */
+  partners?: string[];
   source: WorkoutSource;
   createdAt: string;
   updatedAt: string;

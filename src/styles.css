@@ -419,6 +419,19 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .chip.num { flex: 1 1 0; justify-content: center; padding: 6px 0; min-width: 0; border-radius: 8px; font-variant-numeric: tabular-nums; }
 .extras-group.sleep input { max-width: 120px; }
 
+.chip.add { border-style: dashed; color: var(--text-secondary); }
+.chip-add { display: inline-flex; gap: 6px; align-items: center; }
+.chip-add input { width: 160px; min-height: 36px; }
+.friends-panel { display: flex; flex-direction: column; gap: 10px; }
+.friends-panel h3, .friends-panel p { margin: 0; }
+.friend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.friend-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--border); }
+.friend-name { font-weight: 700; }
+.friend-actions { margin-left: auto; }
+.friend-actions .btn { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
+.extras:has(+ .extras) { margin-bottom: 0; }
+.friend-list input { flex: 1 1 140px; min-width: 0; }
+
 /* ---------- Insights ---------- */
 .insights { display: flex; flex-direction: column; gap: 16px; }
 .insights .tiles { margin: 0; }
@@ -440,6 +453,8 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .effect-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); }
 .effect-bar { position: absolute; top: 2px; height: 10px; }
 .effect-bar.pos { background: var(--cal-3); border-radius: 0 4px 4px 0; }
+.count-track { height: 10px; }
+.count-bar { display: block; height: 100%; background: var(--cal-3); border-radius: 0 4px 4px 0; min-width: 2px; }
 .effect-bar.neg { background: var(--down); border-radius: 4px 0 0 4px; }
 
 /* ---------- History ---------- */

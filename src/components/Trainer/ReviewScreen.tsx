@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { WorkoutDraft } from '../../services/timerService';
 import { saveWorkout } from '../../services/workoutStore';
 import { refreshDriveFromClick } from '../../services/driveSyncService';
+import PartnerPicker from '../common/PartnerPicker';
 import WorkoutExtras, { parseSleep, type Extras } from '../common/WorkoutExtras';
 import { formatDateLabel, formatDuration, formatDurationLong } from '../../utils/time';
 
@@ -9,6 +10,7 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
   const [notes, setNotes] = useState('');
   const [extras, setExtras] = useState<Extras>({});
   const [sleepText, setSleepText] = useState('');
+  const [partners, setPartners] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +38,7 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
         notes: notes.trim(),
         ...extras,
         sleepHours,
+        partners: partners.length ? partners : undefined,
         source: 'tracked',
       });
       onDone(true);
@@ -73,6 +76,9 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
       </dl>
 
       <h3 className="extras-title">How was it? <em className="muted small">optional, powers the Insights</em></h3>
+      <div className="extras">
+        <PartnerPicker value={partners} onChange={setPartners} />
+      </div>
       <WorkoutExtras value={extras} sleepText={sleepText} onChange={setExtras} onSleepText={setSleepText} />
 
       <label className="field">

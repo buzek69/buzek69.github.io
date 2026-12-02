@@ -345,3 +345,45 @@ describe('daily streak', () => {
     expect(dayStreak([w({ date: '2026-12-01', exerciseTimeSec: 0 })], '2026-12-01').current).toBe(0);
   });
 });
+
+describe('training partners', () => {
+  it('lists friends by frequency, renames and removes them', async () => {
+    const { friendList, renamePartner, normalizeName } = await import('./friendsService');
+    const list = [
+      w({ id: 'p1', date: '2026-11-01', partners: ['Peter'] }),
+      w({ id: 'p2', date: '2026-11-05', partners: ['peter', 'Jana'] }),
+      w({ id: 'p3', date: '2026-11-03' }),
+    ];
+    expect(friendList(list, ['Eva', 'JANA'])).toEqual([
+      { name: 'Peter', count: 2, last: '2026-11-05' },
+      { name: 'Jana', count: 1, last: '2026-11-05' },
+      { name: 'Eva', count: 0, last: null },
+    ]);
+    expect(normalizeName('  Peter   Novak ')).toBe('Peter Novak');
+    const renamed = renamePartner(list, 'PETER', 'Jana');
+    expect(renamed.map((x) => [x.id, x.partners])).toEqual([['p1', ['Jana']], ['p2', ['Jana']]]);
+    const removed = renamePartner(list, 'Jana', null);
+    expect(removed.map((x) => [x.id, x.partners])).toEqual([['p2', ['peter']]]);
+  });
+
+  it('round-trips partners through CSV', () => {
+    const { workouts } = csvToWorkouts(workoutsToCsv([w({ id: 'c1', partners: ['Peter', 'Jana Novak'] }), w({ id: 'c2' })]));
+    expect(workouts.find((x) => x.id === 'c1')!.partners).toEqual(['Peter', 'Jana Novak']);
+    expect(workouts.find((x) => x.id === 'c2')!.partners).toBeUndefined();
+    expect(csvToWorkouts('date;exercise_time_sec;trained with\n2026-11-01;200;Peter | Jana\n').workouts[0].partners).toEqual(['Peter', 'Jana']);
+  });
+
+  it('counts workouts together and the effect per friend', async () => {
+    const { partnerStats, residuals, groupEffects, soloGroup } = await import('./insightsService');
+    const list = Array.from({ length: 10 }, (_, i) => w({
+      id: `q${i}`, date: addDays('2026-10-01', i * 2), partners: i % 2 ? ['Peter'] : undefined, exerciseTimeSec: i % 2 ? 400 : 300,
+    }));
+    const res = residuals(list);
+    const stats = partnerStats(list, res);
+    expect(stats).toHaveLength(1);
+    expect(stats[0]).toMatchObject({ name: 'Peter', n: 5, last: '2026-10-19' });
+    expect(stats[0].effect!).toBeGreaterThan(30);
+    const solo = groupEffects(list, res, soloGroup);
+    expect(solo.find((s) => s.key === 'with')!.effect).toBeGreaterThan(30);
+  });
+});

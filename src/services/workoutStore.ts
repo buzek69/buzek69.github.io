@@ -99,6 +99,14 @@ export async function saveWorkout(input: WorkoutInput): Promise<Workout> {
   return w;
 }
 
+/** Save several edited workouts at once (e.g. renaming a friend everywhere). */
+export async function updateWorkouts(list: Workout[]): Promise<void> {
+  if (list.length === 0) return;
+  const now = new Date().toISOString();
+  await db.putWorkouts(list.map((w) => ({ ...w, updatedAt: now })));
+  await afterChange();
+}
+
 export async function removeWorkout(id: string): Promise<void> {
   await db.deleteWorkout(id);
   await db.addTombstone(id);

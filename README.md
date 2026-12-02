@@ -45,7 +45,8 @@ Each round is song, then rest (default 60 s, adjustable on the page), then the n
 All song timing comes from the audio playback position, and rest countdowns use absolute deadlines, so nothing drifts.
 After FAIL you review the result and choose **Save** or **Discard**. Nothing is saved automatically.
 The review screen also asks (all optional) **How was it?**: how you felt (5 levels), how hard it was (1-10),
-and hours of sleep. These can be edited later in History and feed the Insights.
+and hours of sleep, plus **Trained with**: tap the friends you trained with (or **+ Add friend**).
+These can be edited later in History and feed the Insights.
 
 **Exercise time** = full length of every completed song + elapsed part of the final song. Rest never counts.
 
@@ -73,7 +74,9 @@ The arrows (DOWN / HOLD DOWN / UP / HOLD UP) are driven by `public/data/bsu-time
   custom dates, prev/next navigation, zoom buttons and a drag-to-zoom brush. Days without workouts have no marker,
   and a day logged with 0:00 shows a hollow marker. Click a node for that day's workouts. The **Calendar** toggle shows
   a GitHub-style year grid (on phones, a month view with ‹ › to change month; tap a day for its workouts).
-- **Insights** (third tab on Progress): reps done in total (counted from the movement timeline), week streak, your trend
+- **Friends:** History → *Friends, backup & song file* lists everyone you've trained with (rename or remove a name
+  there; renaming updates every workout). Friends are stored on the workouts, so they sync with Google Drive.
+- **Insights** (third tab on Progress): who you train with most and how you do with friends vs solo, reps done in total (counted from the movement timeline), week streak, your trend
   per week with a forecast of when you'll pass the next whole minute, a "your best workouts happen..." summary, and how
   rest days, time of day, weekday, feeling, sleep and effort relate to your result. Each comparison is against *your usual
   level at that time* (the mean of the 6 nearest workouts by date), so getting stronger over time doesn't bias it.
@@ -123,8 +126,8 @@ with each device:
 Until a client ID is set, the Drive card is hidden.
 
 CSV columns: `id, date, start_time, exercise_time_sec, completed_songs, final_song_sec, session_duration_sec,
-rest_duration_sec, source, notes, feeling, effort, sleep_hours, exercise, created_at, updated_at`
-(`feeling` 1-5, `effort` 1-10, `sleep_hours` 0-24). Only `date` and `exercise_time_sec` are required on import.
+rest_duration_sec, source, notes, feeling, effort, sleep_hours, partners, exercise, created_at, updated_at`
+(`feeling` 1-5, `effort` 1-10, `sleep_hours` 0-24, `partners` names separated by commas). Only `date` and `exercise_time_sec` are required on import.
 
 ## Hosted version (GitHub Pages and phones)
 
