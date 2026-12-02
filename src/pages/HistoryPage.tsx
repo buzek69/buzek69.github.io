@@ -6,12 +6,15 @@ import Modal from '../components/common/Modal';
 import WorkoutDetails, { SourceBadge } from '../components/common/WorkoutDetails';
 import WorkoutForm from '../components/History/WorkoutForm';
 import DataPanel from '../components/History/DataPanel';
+import { SongPanel } from '../components/Trainer/SongPicker';
+import { useEngine } from '../hooks/useEngine';
 import { formatDateLabel, formatDuration } from '../utils/time';
 
 type SourceFilter = 'all' | 'tracked' | 'manual';
 
 export default function HistoryPage() {
   const { workouts, loaded, error } = useWorkouts();
+  const engine = useEngine();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [query, setQuery] = useState('');
@@ -107,6 +110,7 @@ export default function HistoryPage() {
       </section>
 
       <DataPanel />
+      <SongPanel disabled={engine.phase === 'song' || engine.phase === 'rest'} />
 
       {editing && (
         <Modal title={editing === 'new' ? 'Add workout' : 'Edit workout'} onClose={() => setEditing(null)}>

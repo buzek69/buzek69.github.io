@@ -250,7 +250,8 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 }
 .rest-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rest-input { width: 80px; text-align: center; }
-.song-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.song-setting { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.song-setting h3 { margin: 0; }
 .song-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .banner.song-setup { border-left: 4px solid var(--up); }
 .banner .error-text { margin: 6px 0 0; }

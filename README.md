@@ -116,8 +116,8 @@ How it differs from the local version:
 - **The screen stays on** during a workout (Screen Wake Lock), because a locked phone pauses timers and can block the
   next song. Keep the app in the foreground while training.
 
-The local version also has a **Song** setting on the Trainer page, so you can use a different file without copying it
-into `public\audio`.
+To change or remove the song later, use the **Song file** card on the History page (in the local version this also lets you
+use a different file without copying it into `public\audio`).
 
 To try the hosted build locally: `VITE_HOSTED=true npx vite build --outDir <folder>` and serve that folder.
 Don't build it into `dist/`, which is what `start.bat` serves.

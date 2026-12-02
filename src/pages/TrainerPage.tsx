@@ -8,7 +8,7 @@ import MovementIndicator from '../components/Trainer/MovementIndicator';
 import RestCountdown from '../components/Trainer/RestCountdown';
 import ReviewScreen from '../components/Trainer/ReviewScreen';
 import TimelineRecorder from '../components/Trainer/TimelineRecorder';
-import { SongMissingBanner, SongSetting, useSongPicker } from '../components/Trainer/SongPicker';
+import { SongMissingBanner, useSongPicker } from '../components/Trainer/SongPicker';
 import { formatDuration, formatDateLabel } from '../utils/time';
 
 function isTypingTarget(t: EventTarget | null): boolean {
@@ -174,7 +174,6 @@ export default function TrainerPage() {
 
       <div className="settings-row">
         <RestSetting value={s.restDuration} disabled={active} onChange={(v) => engine.setRestDuration(v)} />
-        <SongSetting disabled={active} />
         <div className="row gap wrap">
           <button className="btn ghost" onClick={reload} disabled={active}>Reload timeline</button>
           <button className="btn ghost" onClick={() => setRecorderOpen(true)} disabled={active || audioStatus !== 'ready'}>Timeline recorder</button>
