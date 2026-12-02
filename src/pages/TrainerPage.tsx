@@ -8,6 +8,7 @@ import MovementIndicator from '../components/Trainer/MovementIndicator';
 import RestCountdown from '../components/Trainer/RestCountdown';
 import ReviewScreen from '../components/Trainer/ReviewScreen';
 import TimelineRecorder from '../components/Trainer/TimelineRecorder';
+import { SongMissingBanner, SongSetting, useSongPicker } from '../components/Trainer/SongPicker';
 import { formatDuration, formatDateLabel } from '../utils/time';
 
 function isTypingTarget(t: EventTarget | null): boolean {
@@ -27,6 +28,7 @@ export default function TrainerPage() {
   const [recorderOpen, setRecorderOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [recovered, setRecovered] = useState<WorkoutDraft | null>(null);
+  const errorPicker = useSongPicker();
 
   const active = s.phase === 'song' || s.phase === 'rest';
 
@@ -102,10 +104,18 @@ export default function TrainerPage() {
           <button className="btn ghost icon" onClick={() => setSavedNotice(false)} aria-label="Dismiss">✕</button>
         </div>
       )}
+      {audioStatus === 'missing' && !active && <SongMissingBanner />}
       {audioStatus === 'error' && (
         <div className="banner error">
-          <div><strong>Audio missing.</strong> {audio.errorMessage}</div>
-          <button className="btn" onClick={() => audio.retry()}>Retry</button>
+          <div>
+            <strong>Audio problem.</strong> {audio.errorMessage}
+            {errorPicker.error && <p className="error-text small">{errorPicker.error}</p>}
+          </div>
+          <div className="row gap">
+            <button className="btn" onClick={() => audio.retry()}>Retry</button>
+            {!active && <button className="btn" onClick={errorPicker.open}>Choose song file</button>}
+          </div>
+          {errorPicker.input}
         </div>
       )}
       {s.message && (
@@ -147,7 +157,7 @@ export default function TrainerPage() {
         {!active ? (
           <button className="btn start xl" onClick={() => { blurActive(); setSavedNotice(false); void engine.start(); }}
             disabled={audioStatus !== 'ready'}>
-            {audioStatus === 'loading' ? 'Loading audio...' : 'START'}
+            {audioStatus === 'loading' ? 'Loading audio...' : audioStatus === 'missing' ? 'Choose a song first' : 'START'}
           </button>
         ) : (
           <>
@@ -164,6 +174,7 @@ export default function TrainerPage() {
 
       <div className="settings-row">
         <RestSetting value={s.restDuration} disabled={active} onChange={(v) => engine.setRestDuration(v)} />
+        <SongSetting disabled={active} />
         <div className="row gap wrap">
           <button className="btn ghost" onClick={reload} disabled={active}>Reload timeline</button>
           <button className="btn ghost" onClick={() => setRecorderOpen(true)} disabled={active || audioStatus !== 'ready'}>Timeline recorder</button>

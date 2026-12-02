@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Route } from '../../hooks/useHashRoute';
 import { useEngine } from '../../hooks/useEngine';
+import { useWakeLock } from '../../hooks/useWakeLock';
 
 const NAV: { route: Route; label: string }[] = [
   { route: 'trainer', label: 'Trainer' },
@@ -12,6 +13,7 @@ export default function Layout({ route, children }: { route: Route; children: Re
   const engine = useEngine();
   const live = engine.phase === 'song' || engine.phase === 'rest';
   const unsaved = engine.phase === 'review';
+  useWakeLock(live);
 
   return (
     <div className="app">

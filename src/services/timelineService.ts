@@ -1,6 +1,7 @@
 import { MOVEMENT_ACTIONS, type MovementAction, type TimelineEvent } from '../types/timeline';
 
-export const TIMELINE_URL = '/data/bsu-timeline.json';
+// Relative, so it also works when the app is hosted in a sub-folder (GitHub Pages).
+export const TIMELINE_URL = 'data/bsu-timeline.json';
 
 export type TimelineLoadResult =
   | { status: 'ok'; events: TimelineEvent[] }

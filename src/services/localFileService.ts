@@ -1,5 +1,6 @@
 import type { Workout } from '../types/workout';
 import { fingerprint } from './csvService';
+import { HOSTED } from '../config';
 
 /**
  * Automatic on-disk copy of the workout history. The local server (server.mjs,
@@ -9,16 +10,20 @@ import { fingerprint } from './csvService';
  * IndexedDB stays the working copy; the file is the durable backup. On startup
  * both are merged (nothing is ever dropped), and after every change the whole
  * history is written to the file.
+ *
+ * The hosted (GitHub Pages) build has no server, so this is switched off there:
+ * the browser is the only store, backed up via CSV export / the linked CSV file.
  */
 
-const API = '/api/workouts';
+const API = 'api/workouts';
 
 export type LocalFileState =
+  | { status: 'hosted' }
   | { status: 'checking' }
   | { status: 'unavailable'; error: string }
   | { status: 'ok'; path: string; lastWrite?: string; error?: string };
 
-let state: LocalFileState = { status: 'checking' };
+let state: LocalFileState = HOSTED ? { status: 'hosted' } : { status: 'checking' };
 const listeners = new Set<() => void>();
 
 function setState(s: LocalFileState) {
@@ -38,6 +43,7 @@ let filePath = '';
 
 /** Read the file. Returns null if the server API is not reachable. */
 export async function readLocalFile(): Promise<Workout[] | null> {
+  if (HOSTED) return null;
   try {
     const res = await fetch(API, { cache: 'no-store' });
     const body = await res.json();
@@ -87,6 +93,7 @@ export function markLocalFileReady() {
 }
 
 export function writeLocalFile(workouts: Workout[]): Promise<void> {
+  if (HOSTED) return Promise.resolve();
   pending = workouts;
   if (!ready) return Promise.resolve();
   return flush();

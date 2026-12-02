@@ -58,7 +58,15 @@ export default function DataPanel() {
     <section className="card data-panel">
       <h3>Backup &amp; CSV</h3>
       <div className="linked local-file">
-        <h4>Workout file</h4>
+        <h4>{localFile.status === 'hosted' ? 'Where your workouts are' : 'Workout file'}</h4>
+        {localFile.status === 'hosted' && (
+          <p className="small">
+            Your workouts are stored only in this browser, on this device. Nobody else can see them.
+            To keep a copy elsewhere or move them to another device, use <strong>Export CSV</strong> and <strong>Import CSV</strong>
+            {link.status !== 'unsupported' ? <>, or link a CSV file below for automatic backups</> : null}.
+            Clearing this site's browser data deletes them, so export a backup now and then.
+          </p>
+        )}
         {localFile.status === 'checking' && <p className="small muted">Connecting to the workout file...</p>}
         {localFile.status === 'ok' && (
           <>

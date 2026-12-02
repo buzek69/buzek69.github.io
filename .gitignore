@@ -7,3 +7,5 @@ public/audio/*.mp3
 my-workouts.csv
 # Personal workout data
 /data/
+# One-off workout imports (personal data)
+import-*.csv

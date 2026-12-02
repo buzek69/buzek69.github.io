@@ -145,7 +145,9 @@ export class WorkoutEngine {
   async start(): Promise<void> {
     if (this.phase !== 'idle' || this.busy || !this.debounce()) return;
     if (this.audio.status !== 'ready') {
-      this.message = this.audio.status === 'error' ? this.audio.errorMessage : 'Audio is still loading...';
+      this.message = this.audio.status === 'error' ? this.audio.errorMessage
+        : this.audio.status === 'missing' ? 'Choose your song file first.'
+          : 'Audio is still loading...';
       this.emit();
       return;
     }

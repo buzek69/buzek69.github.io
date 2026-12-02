@@ -1,7 +1,13 @@
 # Bring Sally Up Trainer
 
-A local, offline web app for Bring Sally Up training: a synchronized trainer, progress graphs and a workout history.
-Everything runs on your own computer. There are no accounts, no cloud and no external calls.
+A web app for Bring Sally Up training: a synchronized trainer, progress graphs and a workout history.
+There are no accounts, no cloud and no external calls. It comes in two flavours from the same code:
+
+- **Local version (Windows):** runs on your own computer, plays the MP3 from the app folder and saves every
+  workout to `data\workouts.json`. Setup below.
+- **Hosted version (any device, including phones):** a static site on GitHub Pages that friends can open in a browser
+  and install to their home screen. Each person picks their own song file once, and their workouts stay in their own
+  browser. See [Hosted version](#hosted-version-github-pages-and-phones).
 
 ## First-time setup (Windows)
 
@@ -90,13 +96,39 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
 CSV columns: `id, date, start_time, exercise_time_sec, completed_songs, final_song_sec, session_duration_sec,
 rest_duration_sec, source, notes, exercise, created_at, updated_at`. Only `date` and `exercise_time_sec` are required on import.
 
+## Hosted version (GitHub Pages and phones)
+
+Every push to `master` builds the hosted version and publishes it with GitHub Actions
+(`.github/workflows/pages.yml`). One-time setup: on GitHub open the repo's **Settings → Pages** and set
+**Source** to **GitHub Actions**. The site then lives at `https://<your-user>.github.io/<repo>/`.
+
+How it differs from the local version:
+
+- **No song is included.** The song is copyrighted, so the hosted build never contains audio (the build removes any
+  file from `public/audio/`). On first use the Trainer asks the user to **Choose song file**. The file is stored in that
+  browser (IndexedDB), so it is picked once per device, works offline and never leaves the device.
+  Use the same recording the timeline was made for, or the arrows will be out of sync.
+- **Workouts live in the browser only.** There is no server and no `data\workouts.json`. Use **Export CSV** /
+  **Import CSV** to back up or move workouts between devices (and the linked CSV file in desktop Chrome / Edge).
+  Clearing the site's browser data deletes them.
+- **Installable and offline.** It is a PWA: on Android use Chrome's **Install app** / **Add to Home screen**, on iPhone
+  Safari's **Share → Add to Home Screen**. After the first visit it also works without a connection.
+- **The screen stays on** during a workout (Screen Wake Lock), because a locked phone pauses timers and can block the
+  next song. Keep the app in the foreground while training.
+
+The local version also has a **Song** setting on the Trainer page, so you can use a different file without copying it
+into `public\audio`.
+
+To try the hosted build locally: `VITE_HOSTED=true npx vite build --outDir <folder>` and serve that folder.
+Don't build it into `dist/`, which is what `start.bat` serves.
+
 ## Development
 
 ```bash
 npm install
 npm run dev     # Vite dev server on http://localhost:5173 (same origin, so same data)
 npm test        # unit tests (timing math, CSV, timeline, daily aggregation)
-npm run build   # production build into dist/
+npm run build   # production build into dist/ (local version)
 npm start       # serve dist/ and open the browser
 ```
 

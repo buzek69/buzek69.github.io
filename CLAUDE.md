@@ -4,9 +4,21 @@ Notes for AI assistants working on this repo. User-facing docs are in `README.md
 
 ## What this is
 
-Bring Sally Up Trainer: a local, offline React 18 + TypeScript + Vite app (charts with Recharts) for one user on Windows.
+Bring Sally Up Trainer: a React 18 + TypeScript + Vite app (charts with Recharts).
 It has three hash-routed pages (`#trainer`, `#progress`, `#history`, see `src/hooks/useHashRoute.ts`).
-It has no backend except a tiny Node server, no accounts and no external network calls. Keep it that way.
+It has no accounts and no external network calls. Keep it that way.
+
+One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOSTED=true`):
+
+- **Local** (default): the owner's Windows setup. `server.mjs` serves `dist/` on localhost, `/api/workouts`
+  syncs `data/workouts.json`, and the song is `public/audio/bring-sally-up.mp3`.
+- **Hosted**: a static site on GitHub Pages for the owner's friends and phones (`.github/workflows/pages.yml`).
+  No server API (`localFileService` is a no-op), no bundled audio (each user picks a song file, stored as a Blob in
+  IndexedDB by `audioService`), and a PWA (`public/manifest.webmanifest`, `public/sw.js`, registered in `main.tsx`
+  only when hosted). Workouts live only in that browser; backup is CSV export/import.
+
+Any change must work in both. Use relative URLs (`data/...`, `api/...`, `vite.config.ts` has `base: './'`),
+because the hosted site lives in a sub-folder (`/<repo>/`).
 
 ## Commands
 
@@ -22,12 +34,17 @@ Before finishing a code change, run `npm test` and `npm run typecheck`. The user
 which only builds when `dist/` is missing, so tell them to run `start.bat --rebuild` after source changes.
 Files in `public/` (MP3, timeline JSON) are served live by `server.mjs` before `dist/` and need no rebuild.
 
+To test the hosted build, build it somewhere other than `dist/` (which is the local build `start.bat` serves):
+`VITE_HOSTED=true npx vite build --outDir <scratch>/sallyUp`, then serve `<scratch>` and open `/sallyUp/`.
+`node scripts/make-icons.mjs` regenerates the PWA icons in `public/icons/`.
+
 ## Layout
 
 - `src/services/`: all business logic, no React.
   - `timerService.ts`: `WorkoutEngine`, the state machine `idle -> song -> rest -> song ... -> review -> idle`.
     `getEngine()` is a singleton; UI reads it through `useSyncExternalStore` (`hooks/useEngine.ts`).
-  - `audioService.ts`: a single shared `<audio>` element (`getAudio()`).
+  - `audioService.ts`: a single shared `<audio>` element (`getAudio()`). Its source is the user-picked file from
+    IndexedDB if there is one, else the bundled MP3 (local) or status `missing` (hosted). Picker UI: `components/Trainer/SongPicker.tsx`.
   - `timelineService.ts`: parses `public/data/bsu-timeline.json` and answers "what movement is it at time t".
   - `workoutStore.ts`: in-memory cache of workouts backed by IndexedDB (`storageService.ts`). Every mutation goes
     DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`) and the linked CSV (`fileSyncService.ts`).
@@ -61,7 +78,9 @@ Files in `public/` (MP3, timeline JSON) are served live by `server.mjs` before `
 ## Data and privacy
 
 `public/audio/*.mp3` (copyrighted), `data/` and `my-workouts.csv` hold the user's own audio and workout data and are
-gitignored. Never commit them or send their contents anywhere. The movement timeline (`public/data/bsu-timeline.json`)
+gitignored. Never commit them or send their contents anywhere. **The hosted build must never contain audio**:
+the song is copyrighted and the site is public. `vite.config.ts` (`stripAudio`) deletes audio from hosted output;
+don't remove that, and don't add any other way to ship or download the song. The movement timeline (`public/data/bsu-timeline.json`)
 was recorded by the user; don't regenerate or overwrite it unless asked.
 
 ## Testing

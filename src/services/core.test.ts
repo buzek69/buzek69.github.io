@@ -3,6 +3,7 @@ import { csvToWorkouts, dedupeImport, normaliseDate, parseCsv, workoutsToCsv } f
 import { buildTimelineFromCues, getInstructionAt, parseTimeline } from './timelineService';
 import { dailySeries, groupByDay } from './statsService';
 import { computeExerciseTime } from './timerService';
+import { isAudioFile } from './audioService';
 import { addDays, diffDays, formatDuration, isValidDateKey, parseDuration, toLocalDateKey } from '../utils/time';
 import type { Workout } from '../types/workout';
 
@@ -185,5 +186,21 @@ describe('mergeWorkouts (browser <-> data/workouts.json)', () => {
     const r = mergeWorkouts([], [w({ id: 'x' })]);
     expect(r.toLocal).toHaveLength(1);
     expect(r.fileIsStale).toBe(false);
+  });
+});
+
+describe('song file picker', () => {
+  it('accepts audio by MIME type', () => {
+    expect(isAudioFile({ name: 'song', type: 'audio/mpeg' })).toBe(true);
+    expect(isAudioFile({ name: 'x.m4a', type: 'audio/mp4' })).toBe(true);
+  });
+  it('falls back to the extension when the type is missing (phones)', () => {
+    expect(isAudioFile({ name: 'Bring Sally Up.MP3', type: '' })).toBe(true);
+    expect(isAudioFile({ name: 'song.mp3', type: 'application/octet-stream' })).toBe(true);
+  });
+  it('rejects non-audio files', () => {
+    expect(isAudioFile({ name: 'workouts.csv', type: 'text/csv' })).toBe(false);
+    expect(isAudioFile({ name: 'photo.jpg', type: '' })).toBe(false);
+    expect(isAudioFile({ name: 'fake.mp3', type: 'video/mp4' })).toBe(false);
   });
 });

@@ -250,6 +250,14 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 }
 .rest-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rest-input { width: 80px; text-align: center; }
+.song-setting { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.song-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.banner.song-setup { border-left: 4px solid var(--up); }
+.banner .error-text { margin: 6px 0 0; }
+/* Touch devices: no keyboard, so hide the keyboard hint. */
+@media (hover: none) and (pointer: coarse) {
+  .hint { display: none; }
+}
 
 .review { display: flex; flex-direction: column; gap: 18px; max-width: 720px; width: 100%; margin: 0 auto; }
 .review-hero { text-align: center; padding: 8px 0; }
