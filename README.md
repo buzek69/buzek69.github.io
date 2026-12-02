@@ -74,7 +74,7 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
 - **Progress:** a daily line graph (one node per day; multiple workouts on a day are summed). It has range presets,
   custom dates, prev/next navigation, zoom buttons and a drag-to-zoom brush. Days without workouts have no marker,
   and a day logged with 0:00 shows a hollow marker. Click a node for that day's workouts. The **Calendar** toggle shows
-  a GitHub-style year grid.
+  a GitHub-style year grid (on phones, a month view with ‹ › to change month; tap a day for its workouts).
 - **History:** search, date and source filters, details, edit, delete and **+ Add workout** (manual entry).
   Durations accept `3:30` or seconds (`210`).
 

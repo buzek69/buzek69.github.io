@@ -3,6 +3,8 @@ import { useWorkouts } from '../hooks/useWorkouts';
 import { dailySeries, groupByDay, summarize } from '../services/statsService';
 import ProgressChart from '../components/Progress/ProgressChart';
 import ContributionCalendar from '../components/Progress/ContributionCalendar';
+import MonthCalendar from '../components/Progress/MonthCalendar';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import Modal from '../components/common/Modal';
 import WorkoutDetails from '../components/common/WorkoutDetails';
 import { addDays, diffDays, formatDateLabel, formatDuration, isValidDateKey, todayKey } from '../utils/time';
@@ -60,6 +62,21 @@ export default function ProgressPage() {
     ? PRESETS.find((p) => (p.days === 'all' ? range.from === firstDate : span === p.days))?.label
     : undefined;
 
+  // Phones get a month view instead of the year grid, which is too wide and tiny there.
+  const narrow = useMediaQuery('(max-width: 640px)');
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
+  const shiftMonth = (dir: -1 | 1) => setMonth(({ y, m }) => {
+    const d = new Date(y, m + dir, 1);
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
+  const monthLabel = new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthPrefix = `${month.y}-${String(month.m + 1).padStart(2, '0')}-`;
+  const monthDays = [...byDay.keys()].filter((k) => k.startsWith(monthPrefix));
+  const monthTotal = monthDays.reduce((s, k) => s + (byDay.get(k) ?? []).reduce((t, w) => t + w.exerciseTimeSec, 0), 0);
+
   const dayList = selected ? byDay.get(selected) ?? [] : [];
 
   return (
@@ -111,16 +128,30 @@ export default function ProgressPage() {
           <ProgressChart data={series} onSelectDay={setSelected} />
         </section>
       ) : (
-        <section className="card">
-          <div className="filter-row">
-            <div className="row gap-sm">
-              <button className="btn ghost icon" onClick={() => setYear((y) => y - 1)} aria-label="Previous year">‹</button>
-              <strong className="year-label">{year}</strong>
-              <button className="btn ghost icon" onClick={() => setYear((y) => y + 1)} aria-label="Next year">›</button>
+        narrow ? (
+          <section className="card">
+            <div className="row gap-sm month-nav">
+              <button className="btn ghost icon" onClick={() => shiftMonth(-1)} aria-label="Previous month">‹</button>
+              <strong className="year-label">{monthLabel}</strong>
+              <button className="btn ghost icon" onClick={() => shiftMonth(1)} aria-label="Next month">›</button>
             </div>
-          </div>
-          <ContributionCalendar year={year} byDay={byDay} onSelectDay={setSelected} />
-        </section>
+            <p className="small muted range-summary">
+              {monthDays.length} day{monthDays.length === 1 ? '' : 's'} with workouts · {formatDuration(monthTotal)} total · tap a day for details
+            </p>
+            <MonthCalendar year={month.y} month={month.m} byDay={byDay} onSelectDay={setSelected} />
+          </section>
+        ) : (
+          <section className="card">
+            <div className="filter-row">
+              <div className="row gap-sm">
+                <button className="btn ghost icon" onClick={() => setYear((y) => y - 1)} aria-label="Previous year">‹</button>
+                <strong className="year-label">{year}</strong>
+                <button className="btn ghost icon" onClick={() => setYear((y) => y + 1)} aria-label="Next year">›</button>
+              </div>
+            </div>
+            <ContributionCalendar year={year} byDay={byDay} onSelectDay={setSelected} />
+          </section>
+        )
       )}
 
       {selected && (
