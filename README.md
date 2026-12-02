@@ -64,15 +64,8 @@ The arrows (DOWN / HOLD DOWN / UP / HOLD UP) are driven by `public/data/bsu-time
 ]
 ```
 
-`time` is seconds from the start of the MP3. The file ships **empty**, so the trainer shows a setup message instead of
-wrong instructions. The easiest way to create it:
-
-1. Trainer page, then **Timeline recorder**, then **Record**.
-2. Tap `D` / `↓` on every "Bring Sally down" and `U` / `↑` on every "Bring Sally up" (`Backspace` undoes).
-3. **Download bsu-timeline.json**, save it over `public/data/bsu-timeline.json`, then press **Reload timeline**.
-
-"Movement time" sets how long each DOWN/UP lasts before switching to HOLD. "Reaction compensation" shifts taps
-earlier to cancel out your reaction delay. You can fine-tune the JSON by hand afterwards.
+`time` is seconds from the start of the MP3. The timeline for the song is already recorded and ships with the app
+(the in-app recorder was removed once it was done). To adjust it, edit the JSON by hand and reload the page.
 
 ## Progress & History
 

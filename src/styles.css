@@ -275,18 +275,6 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .stat-grid dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; }
 .stat-grid.compact dd { font-size: 1rem; }
 
-/* Recorder */
-.steps { margin: 0 0 12px; padding-left: 20px; color: var(--text-secondary); }
-.steps li { margin-bottom: 4px; }
-.recorder-pad {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  background: var(--surface-2); border-radius: 12px; padding: 16px; margin: 12px 0;
-}
-.recorder-pad .big { font-size: 1.6rem; }
-.btn.pad { min-width: 150px; min-height: 64px; font-size: 1.2rem; }
-.btn.pad.down:not(:disabled) { background: var(--down); color: var(--down-ink); border-color: var(--down); }
-.btn.pad.up:not(:disabled) { background: var(--up); color: var(--up-ink); border-color: var(--up); }
-.json-preview { font-size: 0.8rem; margin-bottom: 10px; }
 
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--text-secondary); }

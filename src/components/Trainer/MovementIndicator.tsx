@@ -53,9 +53,8 @@ export default function MovementIndicator({ timeline, position, paused, idle }: 
         <h3>{timeline.status === 'empty' ? 'Movement timeline not configured' : 'Movement timeline has an error'}</h3>
         {timeline.status === 'error' && <p className="error-text">{timeline.message}</p>}
         <p>
-          Movement arrows follow <code>public/data/bsu-timeline.json</code>. Create it with the
-          <strong> Timeline recorder</strong> below (tap along with the song), or edit the file by hand,
-          then press <strong>Reload timeline</strong>.
+          Movement arrows follow <code>public/data/bsu-timeline.json</code>, which could not be used.
+          Reload the page to try again.
         </p>
         <p className="muted">The workout timer works without a timeline. Only the arrows are disabled.</p>
       </div>

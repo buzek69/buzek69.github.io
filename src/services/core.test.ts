@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { csvToWorkouts, dedupeImport, normaliseDate, parseCsv, workoutsToCsv } from './csvService';
-import { buildTimelineFromCues, getInstructionAt, parseTimeline } from './timelineService';
+import { getInstructionAt, parseTimeline } from './timelineService';
 import { dailySeries, groupByDay } from './statsService';
 import { computeExerciseTime } from './timerService';
 import { isAudioFile } from './audioService';
@@ -128,17 +128,6 @@ describe('timeline', () => {
     expect(getInstructionAt([{ time: 3, action: 'UP' }], 1).current).toBeNull();
   });
 
-  it('builds a timeline from recorded cues', () => {
-    const events = buildTimelineFromCues([{ time: 10.25, dir: 'down' }, { time: 11, dir: 'up' }, { time: 20.25, dir: 'down' }], 1.5, 0.25);
-    expect(events).toEqual([
-      { time: 10, action: 'DOWN' },
-      // no HOLD_DOWN: the next cue arrives before the movement time elapses
-      { time: 10.75, action: 'UP' },
-      { time: 12.25, action: 'HOLD_UP' },
-      { time: 20, action: 'DOWN' },
-      { time: 21.5, action: 'HOLD_DOWN' },
-    ]);
-  });
 });
 
 describe('daily series', () => {

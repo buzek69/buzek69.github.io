@@ -89,7 +89,7 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
 - **`exercise` field**: every workout carries `exercise: 'bsu'`. It exists so other programs can be added later;
   keep it when changing the model.
 - Keyboard shortcuts (Space = start/pause, Enter = FAIL) are handled in the capture phase in `TrainerPage.tsx` and
-  are ignored while typing in inputs or while the timeline recorder is open.
+  are ignored while typing in inputs.
 
 ## Data and privacy
 

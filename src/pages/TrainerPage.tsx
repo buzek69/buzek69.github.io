@@ -7,7 +7,6 @@ import { getStoreState } from '../services/workoutStore';
 import MovementIndicator from '../components/Trainer/MovementIndicator';
 import RestCountdown from '../components/Trainer/RestCountdown';
 import ReviewScreen from '../components/Trainer/ReviewScreen';
-import TimelineRecorder from '../components/Trainer/TimelineRecorder';
 import { SongMissingBanner, useSongPicker } from '../components/Trainer/SongPicker';
 import { useWorkouts } from '../hooks/useWorkouts';
 import { dayStreak } from '../services/insightsService';
@@ -26,8 +25,7 @@ export default function TrainerPage() {
   const s = useEngine();
   const audio = getAudio();
   const audioStatus = useSyncExternalStore(audio.subscribe, () => audio.status);
-  const { timeline, reload } = useTimeline();
-  const [recorderOpen, setRecorderOpen] = useState(false);
+  const { timeline } = useTimeline();
   const [savedNotice, setSavedNotice] = useState(false);
   const [recovered, setRecovered] = useState<WorkoutDraft | null>(null);
   const errorPicker = useSongPicker();
@@ -50,7 +48,7 @@ export default function TrainerPage() {
   // Keyboard: Enter = FAIL (active workout), Space = START / PAUSE / RESUME.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (recorderOpen || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
       if (isTypingTarget(e.target)) return;
       const phase = engine.getSnapshot().phase;
       if (e.key === 'Enter') {
@@ -72,7 +70,7 @@ export default function TrainerPage() {
     // Capture phase: runs before a focused button could turn the key into a click.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [engine, recorderOpen]);
+  }, [engine]);
 
   if (s.phase === 'review' && s.draft) {
     return (
@@ -167,13 +165,8 @@ export default function TrainerPage() {
 
       <div className="settings-row">
         <RestSetting value={s.restDuration} disabled={active} onChange={(v) => engine.setRestDuration(v)} />
-        <div className="row gap wrap">
-          <button className="btn ghost" onClick={reload} disabled={active}>Reload timeline</button>
-          <button className="btn ghost" onClick={() => setRecorderOpen(true)} disabled={active || audioStatus !== 'ready'}>Timeline recorder</button>
-        </div>
       </div>
 
-      {recorderOpen && <TimelineRecorder onClose={() => { setRecorderOpen(false); reload(); }} />}
     </div>
   );
 }

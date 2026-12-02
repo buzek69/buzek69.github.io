@@ -85,26 +85,3 @@ export function getInstructionAt(events: TimelineEvent[], t: number): Instructio
   return { current, next, secondsToNext, progress };
 }
 
-/**
- * Build a timeline from recorded cue taps. Each "down" cue produces DOWN at the tap
- * and HOLD_DOWN once the movement time has elapsed; likewise for "up".
- */
-export function buildTimelineFromCues(
-  cues: { time: number; dir: 'down' | 'up' }[],
-  movementSec: number,
-  offsetSec: number,
-): TimelineEvent[] {
-  const sorted = [...cues].map((c) => ({ ...c, time: Math.max(0, c.time - offsetSec) })).sort((a, b) => a.time - b.time);
-  const events: TimelineEvent[] = [];
-  sorted.forEach((cue, i) => {
-    const nextTime = sorted[i + 1]?.time ?? Infinity;
-    const move: MovementAction = cue.dir === 'down' ? 'DOWN' : 'UP';
-    const hold: MovementAction = cue.dir === 'down' ? 'HOLD_DOWN' : 'HOLD_UP';
-    events.push({ time: round2(cue.time), action: move });
-    const holdAt = cue.time + movementSec;
-    if (holdAt < nextTime) events.push({ time: round2(holdAt), action: hold });
-  });
-  return events;
-}
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
