@@ -1,7 +1,23 @@
 @echo off
+rem Bring Sally Up Trainer, local version.
+rem   start.bat              start (builds the first time) and open the browser
+rem   start.bat --rebuild    rebuild after code changes, then start
+rem   start.bat --stop       stop the running server
+rem   start.bat --shortcuts  create the Start / Stop shortcuts on the desktop
 setlocal
-title Bring Sally Up Trainer - server
 cd /d "%~dp0"
+
+if /i "%~1"=="--stop" (
+  node local\server.mjs --stop
+  timeout /t 2 >nul
+  exit /b 0
+)
+if /i "%~1"=="--shortcuts" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0local\create-shortcut.ps1"
+  pause
+  exit /b 0
+)
+title Bring Sally Up Trainer - server
 
 where node >nul 2>nul
 if errorlevel 1 (
@@ -24,7 +40,7 @@ if not exist "dist\index.html" (
   if errorlevel 1 goto fail
 )
 
-node server.mjs --open
+node local\server.mjs --open
 if errorlevel 1 goto fail
 exit /b 0
 

@@ -15,7 +15,7 @@ It comes in two flavours from the same code:
 
 1. Install **Node.js LTS** from https://nodejs.org (one time).
 2. Copy your MP3 to `public\audio\bring-sally-up.mp3`.
-3. Double-click **`create-shortcut.bat`**. This creates two desktop shortcuts:
+3. Run **`start.bat --shortcuts`** once (from a terminal in the app folder). This creates two desktop shortcuts:
    - **Bring Sally Up Trainer** starts the app and opens your browser.
    - **Stop Bring Sally Up Trainer** stops the local server.
 
@@ -24,7 +24,7 @@ The first launch installs dependencies and builds the app (about a minute). Late
 ## Daily use
 
 - **Start:** the desktop shortcut, or double-click `start.bat`. The app opens at http://localhost:5173.
-- **Stop:** close the minimized "Bring Sally Up Trainer - server" window, or run `stop.bat` / the Stop shortcut.
+- **Stop:** close the minimized "Bring Sally Up Trainer - server" window, or use the Stop shortcut (`start.bat --stop`).
   Stopping is always safe: every change is already written to `data\workouts.json` and to the browser.
 - The server listens on `127.0.0.1` / `::1` only and is never reachable from other devices.
 - After changing source code, run `start.bat --rebuild` (or `npm run build`).
@@ -161,6 +161,9 @@ npm test        # unit tests (timing math, CSV, timeline, daily aggregation)
 npm run build   # production build into dist/ (local version)
 npm start       # serve dist/ and open the browser
 ```
+
+Files only the local version needs (its server and the shortcut script) are in `local/`; `start.bat` is its single
+launcher (`--rebuild`, `--stop`, `--shortcuts`).
 
 Structure: `src/services` holds the business logic (audio, workout engine, timeline, IndexedDB, CSV, file sync, stats),
 `src/pages` and `src/components` hold the UI, and `src/types` holds the shared data model. Workouts carry an `exercise`

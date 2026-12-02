@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "serve": "node server.mjs",
-    "start": "node server.mjs --open",
-    "stop": "node server.mjs --stop",
+    "serve": "node local/server.mjs",
+    "start": "node local/server.mjs --open",
+    "stop": "node local/server.mjs --stop",
     "test": "vitest run",
     "typecheck": "tsc -b"
   },

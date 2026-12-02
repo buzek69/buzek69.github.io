@@ -3,7 +3,7 @@ import { fingerprint } from './csvService';
 import { HOSTED } from '../config';
 
 /**
- * Automatic on-disk copy of the workout history. The local server (server.mjs,
+ * Automatic on-disk copy of the workout history. The local server (local/server.mjs,
  * or the Vite dev server) exposes /api/workouts, which reads and writes
  * data/workouts.json next to the app. No file picker or permission is needed.
  *

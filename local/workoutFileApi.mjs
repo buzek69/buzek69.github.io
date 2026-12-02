@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA_DIR = path.resolve(process.env.BSU_DATA_DIR || path.join(ROOT, 'data'));
 export const DATA_FILE = path.join(DATA_DIR, 'workouts.json');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');

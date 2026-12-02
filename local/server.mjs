@@ -1,7 +1,7 @@
 // Local production server for Bring Sally Up Trainer.
-//   node server.mjs           serve the built app on http://localhost:5173
-//   node server.mjs --open    ...and open the default browser
-//   node server.mjs --stop    stop a running server
+//   node local/server.mjs           serve the built app on http://localhost:5173
+//   node local/server.mjs --open    ...and open the default browser
+//   node local/server.mjs --stop    stop a running server
 //
 // Binds to the loopback interface only (never reachable from the network).
 // Files in public/ are served before dist/, so replacing the MP3 or the
@@ -15,10 +15,11 @@ import { exec } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILE, handleWorkoutApi } from './workoutFileApi.mjs';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// This file lives in local/; the app (dist/, public/) is one folder up.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const PUBLIC = path.join(ROOT, 'public');
-const PID_FILE = path.join(ROOT, '.server.pid');
+const PID_FILE = path.join(ROOT, 'local', '.server.pid');
 const PORT = Number(process.env.BSU_PORT) || 5173;
 const URL = `http://localhost:${PORT}/`;
 const args = new Set(process.argv.slice(2));
@@ -180,7 +181,7 @@ console.log('');
 console.log('  Bring Sally Up Trainer is running');
 console.log(`  ${URL}`);
 console.log('');
-console.log('  Close this window (or run stop.bat) to stop the server.');
+console.log('  Close this window (or run start.bat --stop) to stop the server.');
 console.log(`  Workouts are saved to ${DATA_FILE}`);
 console.log('  (and in the browser). Stopping is always safe.');
 console.log('');

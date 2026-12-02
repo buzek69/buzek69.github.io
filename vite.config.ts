@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-expect-error - plain JS module shared with server.mjs
-import { handleWorkoutApi } from './workoutFileApi.mjs';
+import { handleWorkoutApi } from './local/workoutFileApi.mjs';
 
 const PORT = 5173;
 /** VITE_HOSTED=true builds the static version for GitHub Pages (see src/config.ts). */

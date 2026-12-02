@@ -11,7 +11,7 @@ sync, which loads Google's sign-in script and calls the Drive API only after the
 
 One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOSTED=true`):
 
-- **Local** (default): the owner's Windows setup. `server.mjs` serves `dist/` on localhost, `/api/workouts`
+- **Local** (default): the owner's Windows setup. `local/server.mjs` serves `dist/` on localhost, `/api/workouts`
   syncs `data/workouts.json`, and the song is `public/audio/bring-sally-up.mp3`.
 - **Hosted**: a static site on GitHub Pages for the owner's friends and phones (`.github/workflows/pages.yml`).
   No server API (`localFileService` is a no-op), no bundled audio (each user picks a song file, stored as a Blob in
@@ -28,12 +28,12 @@ npm test           # vitest unit tests (src/services/core.test.ts)
 npm run typecheck  # tsc -b
 npm run build      # tsc -b && vite build -> dist/
 npm run dev        # Vite dev server on http://localhost:5173
-npm start          # node server.mjs --open (serves dist/)
+npm start          # node local/server.mjs --open (serves dist/)
 ```
 
 Before finishing a code change, run `npm test` and `npm run typecheck`. The user runs the built app through `start.bat`,
 which only builds when `dist/` is missing, so tell them to run `start.bat --rebuild` after source changes.
-Files in `public/` (MP3, timeline JSON) are served live by `server.mjs` before `dist/` and need no rebuild.
+Files in `public/` (MP3, timeline JSON) are served live by `local/server.mjs` before `dist/` and need no rebuild.
 
 To test the hosted build, build it somewhere other than `dist/` (which is the local build `start.bat` serves):
 `VITE_HOSTED=true npx vite build --outDir <scratch>/sallyUp`, then serve `<scratch>` and open `/sallyUp/`.
@@ -63,8 +63,10 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     so long-term progress doesn't masquerade as an effect. Reps = DOWN cues in the timeline up to the exercise time.
     `dayStreak()` drives the streak badge on the Trainer. (A "where you fail" analysis was removed at the user's request.)
 - `src/pages/`, `src/components/`: UI. `src/types/`: shared model (`Workout`, `TimelineEvent`). `src/utils/time.ts`: date/duration helpers.
-- `server.mjs`: production static server plus `/api/workouts`; `--open` / `--stop` (PID in `.server.pid`).
-- `workoutFileApi.mjs`: the `/api/workouts` GET/PUT handler, shared by `server.mjs` and the Vite dev plugin in
+- `local/`: everything only the local version needs. `server.mjs`: static server plus `/api/workouts`;
+  `--open` / `--stop` (PID in `local/.server.pid`). `create-shortcut.ps1`: desktop shortcuts.
+  `start.bat` in the root is the single launcher (`--rebuild`, `--stop`, `--shortcuts`); keep the root uncluttered.
+- `local/workoutFileApi.mjs`: the `/api/workouts` GET/PUT handler, shared by `local/server.mjs` and the Vite dev plugin in
   `vite.config.ts`, so dev and production use the same data file.
 
 ## Rules that matter
