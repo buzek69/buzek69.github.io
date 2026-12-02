@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Workout } from '../../types/workout';
 import { saveWorkout } from '../../services/workoutStore';
 import { getAudio } from '../../services/audioService';
+import WorkoutExtras, { extrasOf, parseSleep, type Extras } from '../common/WorkoutExtras';
 import { formatDuration, isValidDateKey, parseDuration, todayKey } from '../../utils/time';
 
 interface Props {
@@ -21,6 +22,8 @@ export default function WorkoutForm({ existing, onDone }: Props) {
   const [session, setSession] = useState(durText(existing?.sessionDurationSec));
   const [rest, setRest] = useState(durText(existing?.restDurationSec));
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [extras, setExtras] = useState<Extras>(extrasOf(existing));
+  const [sleepText, setSleepText] = useState(existing?.sleepHours != null ? String(existing.sleepHours) : '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -65,6 +68,9 @@ export default function WorkoutForm({ existing, onDone }: Props) {
     if (exerciseSec != null && finalSec != null && finalSec > exerciseSec) errs.finalSong = 'Cannot exceed total exercise time';
     if (exerciseSec != null && sessionSec != null && sessionSec < exerciseSec) errs.session = 'Cannot be shorter than exercise time';
 
+    const sleepHours = parseSleep(sleepText);
+    if (sleepHours === null) errs.sleep = 'Sleep must be hours, like 7 or 7.5';
+
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -81,6 +87,8 @@ export default function WorkoutForm({ existing, onDone }: Props) {
         sessionDurationSec: sessionSec,
         restDurationSec: restSec,
         notes: notes.trim(),
+        ...extras,
+        sleepHours: sleepHours ?? undefined,
         source: existing?.source ?? 'manual',
       });
       onDone();
@@ -118,6 +126,8 @@ export default function WorkoutForm({ existing, onDone }: Props) {
       <Field label="Description / notes">
         <textarea rows={3} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
       </Field>
+      <WorkoutExtras value={extras} sleepText={sleepText} onChange={setExtras} onSleepText={setSleepText} />
+      {errors.sleep && <p className="error-text small">{errors.sleep}</p>}
       {existing && <p className="small muted">Source: {existing.source === 'tracked' ? 'automatically tracked' : 'manually entered'} (kept when editing).</p>}
       {errors.form && <p className="error-text">{errors.form}</p>}
       <div className="row gap end">

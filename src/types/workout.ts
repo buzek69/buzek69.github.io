@@ -1,3 +1,25 @@
+/** What gave out first when the workout ended. */
+export type FailPoint = 'arms' | 'chest' | 'shoulders' | 'core' | 'legs' | 'breath' | 'mind' | 'other';
+
+export const FAIL_POINTS: { value: FailPoint; label: string }[] = [
+  { value: 'arms', label: 'Arms' },
+  { value: 'chest', label: 'Chest' },
+  { value: 'shoulders', label: 'Shoulders' },
+  { value: 'core', label: 'Core' },
+  { value: 'legs', label: 'Legs' },
+  { value: 'breath', label: 'Breath' },
+  { value: 'mind', label: 'Head / motivation' },
+  { value: 'other', label: 'Other' },
+];
+
+export const FEELINGS: { value: number; emoji: string; label: string }[] = [
+  { value: 1, emoji: '😫', label: 'Awful' },
+  { value: 2, emoji: '😕', label: 'Meh' },
+  { value: 3, emoji: '😐', label: 'OK' },
+  { value: 4, emoji: '🙂', label: 'Good' },
+  { value: 5, emoji: '💪', label: 'Great' },
+];
+
 /** Where a workout record came from. */
 export type WorkoutSource = 'tracked' | 'manual';
 
@@ -21,6 +43,14 @@ export interface Workout {
   sessionDurationSec?: number;
   restDurationSec?: number;
   notes: string;
+  /** How the workout felt overall, 1 (awful) .. 5 (great). Optional. */
+  feeling?: number;
+  /** Effort / RPE, 1 (very easy) .. 10 (max). Optional. */
+  effort?: number;
+  /** What gave out first. Optional. */
+  failedAt?: FailPoint;
+  /** Hours slept the night before. Optional. */
+  sleepHours?: number;
   source: WorkoutSource;
   createdAt: string;
   updatedAt: string;

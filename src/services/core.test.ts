@@ -279,3 +279,71 @@ describe('Google Drive sync merge', () => {
     expect(parseSyncFile('').workouts).toEqual([]);
   });
 });
+
+describe('workout extras (feeling, effort, fail point, sleep)', () => {
+  it('round-trips through CSV and validates ranges', () => {
+    const src = [w({ id: 'x1', feeling: 4, effort: 8, failedAt: 'chest', sleepHours: 7.5 }), w({ id: 'x2' })];
+    const { workouts, errors } = csvToWorkouts(workoutsToCsv(src));
+    expect(errors).toEqual([]);
+    const a = workouts.find((x) => x.id === 'x1')!;
+    expect([a.feeling, a.effort, a.failedAt, a.sleepHours]).toEqual([4, 8, 'chest', 7.5]);
+    const b = workouts.find((x) => x.id === 'x2')!;
+    expect([b.feeling, b.effort, b.failedAt, b.sleepHours]).toEqual([undefined, undefined, undefined, undefined]);
+    const bad = csvToWorkouts('date;exercise_time_sec;feeling;failed_at;sleep\n2026-11-01;200;6;;\n2026-11-02;200;3;Chest;7,5\n');
+    expect(bad.errors).toHaveLength(1);
+    expect(bad.workouts[0]).toMatchObject({ feeling: 3, failedAt: 'chest', sleepHours: 7.5 });
+  });
+});
+
+describe('insights', () => {
+  it('compares groups against the usual level at the time', async () => {
+    const { residuals, groupEffects, sleepGroup } = await import('./insightsService');
+    // Flat 300 s, but nights with 8 h sleep score 60 s more.
+    const list = Array.from({ length: 10 }, (_, i) => w({
+      id: `s${i}`, date: addDays('2026-10-01', i * 2), sleepHours: i % 2 ? 8 : 6, exerciseTimeSec: i % 2 ? 360 : 300,
+    }));
+    const stats = groupEffects(list, residuals(list), sleepGroup);
+    const good = stats.find((s) => s.key === 'd')!;
+    const poor = stats.find((s) => s.key === 'b')!;
+    expect(good.effect).toBeGreaterThan(20);
+    expect(poor.effect).toBeLessThan(-20);
+    expect(good.n).toBe(5);
+  });
+
+  it('needs two groups to compare', async () => {
+    const { residuals, groupEffects, sleepGroup } = await import('./insightsService');
+    const list = Array.from({ length: 6 }, (_, i) => w({ id: `t${i}`, date: addDays('2026-10-01', i), sleepHours: 8 }));
+    expect(groupEffects(list, residuals(list), sleepGroup)).toEqual([]);
+  });
+
+  it('fits a trend and forecasts the next whole minute', async () => {
+    const { trend } = await import('./insightsService');
+    // +10 s per day for 30 days -> +70 s per week.
+    const list = Array.from({ length: 16 }, (_, i) => w({ id: `r${i}`, date: addDays('2026-11-01', i * 2), exerciseTimeSec: 600 + i * 20 }));
+    const t = trend(list, '2026-12-01')!;
+    expect(t.perWeek).toBeCloseTo(70, 5);
+    expect(t.best).toBe(900);
+    expect(t.target).toBe(960);
+    expect(t.targetDate).toBe('2026-12-07'); // fit is 900 s on Dec 1, needs 60 s more at 10 s/day
+  });
+
+  it('counts week streaks, rest gaps, reps and fail moments', async () => {
+    const { weekStreak, restGapGroups, repsFor, failMoments } = await import('./insightsService');
+    const dates = ['2026-11-02', '2026-11-10', '2026-11-12', '2026-11-16', '2026-11-30'];
+    const list = dates.map((date, i) => w({ id: `k${i}`, date, finalSongSec: 25, completedSongs: 1 }));
+    // Weeks of Nov 2, 9, 16 in a row; Nov 23 missing; Nov 30 = this week.
+    expect(weekStreak(list, '2026-12-02')).toEqual({ current: 1, longest: 3 });
+    const gaps = restGapGroups(list);
+    expect(gaps.get('2026-11-12')?.key).toBe('1');
+    expect(gaps.get('2026-11-30')?.key).toBe('5');
+    const events = [
+      { time: 0, action: 'DOWN' as const }, { time: 2, action: 'HOLD_DOWN' as const },
+      { time: 10, action: 'UP' as const }, { time: 12, action: 'HOLD_UP' as const },
+      { time: 20, action: 'DOWN' as const }, { time: 22, action: 'HOLD_DOWN' as const },
+    ];
+    expect(repsFor(list[0], events)).toBe(2 + 2); // one full song (2 downs) + 2 downs before 0:25
+    const fm = failMoments(list, events)!;
+    expect(fm.byAction.find((a) => a.action === 'HOLD_DOWN')!.n).toBe(5);
+    expect(fm.medianSec).toBe(25);
+  });
+});

@@ -40,7 +40,9 @@ The first launch installs dependencies and builds the app (about a minute). Late
 
 Each round is song, then rest (default 60 s, adjustable on the page), then the next song, repeating until you press FAIL.
 All song timing comes from the audio playback position, and rest countdowns use absolute deadlines, so nothing drifts.
-After FAIL you review the result, add notes, and choose **Save** or **Discard**. Nothing is saved automatically.
+After FAIL you review the result and choose **Save** or **Discard**. Nothing is saved automatically.
+The review screen also asks (all optional) **How was it?**: how you felt (5 levels), how hard it was (1-10),
+what gave out first (arms, chest, core...), and hours of sleep. These can be edited later in History and feed the Insights.
 
 **Exercise time** = full length of every completed song + elapsed part of the final song. Rest never counts.
 
@@ -75,6 +77,11 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
   custom dates, prev/next navigation, zoom buttons and a drag-to-zoom brush. Days without workouts have no marker,
   and a day logged with 0:00 shows a hollow marker. Click a node for that day's workouts. The **Calendar** toggle shows
   a GitHub-style year grid (on phones, a month view with ‹ › to change month; tap a day for its workouts).
+- **Insights** (third tab on Progress): reps done in total (counted from the movement timeline), week streak, your trend
+  per week with a forecast of when you'll pass the next whole minute, a "your best workouts happen..." summary, and how
+  rest days, time of day, weekday, feeling, sleep and effort relate to your result. Each comparison is against *your usual
+  level at that time* (the mean of the 6 nearest workouts by date), so getting stronger over time doesn't bias it.
+  It also shows where in the song you usually fail (which movement) and what gives out first. It needs 4+ workouts.
 - **History:** search, date and source filters, details, edit, delete and **+ Add workout** (manual entry).
   Durations accept `3:30` or seconds (`210`).
 
@@ -120,7 +127,8 @@ with each device:
 Until a client ID is set, the Drive card is hidden.
 
 CSV columns: `id, date, start_time, exercise_time_sec, completed_songs, final_song_sec, session_duration_sec,
-rest_duration_sec, source, notes, exercise, created_at, updated_at`. Only `date` and `exercise_time_sec` are required on import.
+rest_duration_sec, source, notes, feeling, effort, failed_at, sleep_hours, exercise, created_at, updated_at`
+(`feeling` 1-5, `effort` 1-10, `failed_at` one of arms/chest/shoulders/core/legs/breath/mind/other, `sleep_hours` 0-24). Only `date` and `exercise_time_sec` are required on import.
 
 ## Hosted version (GitHub Pages and phones)
 

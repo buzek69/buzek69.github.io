@@ -1,4 +1,4 @@
-import type { Workout, WorkoutSource } from '../types/workout';
+import { FAIL_POINTS, type FailPoint, type Workout, type WorkoutSource } from '../types/workout';
 import { isValidDateKey, newId, parseDuration } from '../utils/time';
 
 /** Column order of exported files. Import matches headers by name (case-insensitive). */
@@ -13,6 +13,10 @@ export const CSV_COLUMNS = [
   'rest_duration_sec',
   'source',
   'notes',
+  'feeling',
+  'effort',
+  'failed_at',
+  'sleep_hours',
   'exercise',
   'created_at',
   'updated_at',
@@ -43,6 +47,10 @@ export function workoutsToCsv(workouts: Workout[], delimiter = ','): string {
       rest_duration_sec: w.restDurationSec,
       source: w.source,
       notes: w.notes,
+      feeling: w.feeling,
+      effort: w.effort,
+      failed_at: w.failedAt,
+      sleep_hours: w.sleepHours,
       exercise: w.exercise,
       created_at: w.createdAt,
       updated_at: w.updatedAt,
@@ -110,6 +118,9 @@ const ALIASES: Record<string, string> = {
   session_duration_sec: 'session_duration_sec', session_duration: 'session_duration_sec', total_session_duration: 'session_duration_sec',
   rest_duration_sec: 'rest_duration_sec', rest_duration: 'rest_duration_sec', rest: 'rest_duration_sec', rest_sec: 'rest_duration_sec',
   notes: 'notes', note: 'notes', description: 'notes', comment: 'notes',
+  feeling: 'feeling', mood: 'feeling', effort: 'effort', rpe: 'effort',
+  failed_at: 'failed_at', fail_point: 'failed_at', gave_out: 'failed_at',
+  sleep_hours: 'sleep_hours', sleep: 'sleep_hours',
   source: 'source', id: 'id', exercise: 'exercise', created_at: 'created_at', updated_at: 'updated_at',
 };
 
@@ -138,6 +149,24 @@ function parseDur(v: string | undefined, field: string, required: boolean): numb
   const n = parseDuration(raw);
   if (n === null || Number.isNaN(n) || n < 0) throw new Error(`invalid ${field} "${v}"`);
   return Math.round(n * 10) / 10;
+}
+
+function parseNum(v: string | undefined, field: string, min: number, max: number, integer: boolean): number | undefined {
+  const raw = (v ?? '').trim().replace(',', '.');
+  if (raw === '') return undefined;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n))) {
+    throw new Error(`invalid ${field} "${v}" (${min}-${max})`);
+  }
+  return n;
+}
+
+function parseFailPoint(v: string | undefined): FailPoint | undefined {
+  const raw = (v ?? '').trim().toLowerCase();
+  if (raw === '') return undefined;
+  const hit = FAIL_POINTS.find((f) => f.value === raw || f.label.toLowerCase() === raw);
+  if (!hit) throw new Error(`invalid failed_at "${v}"`);
+  return hit.value;
 }
 
 export interface CsvImportResult {
@@ -187,6 +216,10 @@ export function csvToWorkouts(text: string, missingTimestamp = new Date().toISOS
         sessionDurationSec: parseDur(rec.session_duration_sec, 'session duration', false),
         restDurationSec: parseDur(rec.rest_duration_sec, 'rest duration', false),
         notes: rec.notes ?? '',
+        feeling: parseNum(rec.feeling, 'feeling', 1, 5, true),
+        effort: parseNum(rec.effort, 'effort', 1, 10, true),
+        failedAt: parseFailPoint(rec.failed_at),
+        sleepHours: parseNum(rec.sleep_hours, 'sleep hours', 0, 24, false),
         source,
         createdAt: (rec.created_at ?? '').trim() || now,
         updatedAt: (rec.updated_at ?? '').trim() || now,

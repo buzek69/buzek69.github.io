@@ -3,13 +3,14 @@ import { useWorkouts } from '../hooks/useWorkouts';
 import { dailySeries, groupByDay, summarize } from '../services/statsService';
 import ProgressChart from '../components/Progress/ProgressChart';
 import ContributionCalendar from '../components/Progress/ContributionCalendar';
+import InsightsView from '../components/Progress/InsightsView';
 import MonthCalendar from '../components/Progress/MonthCalendar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import Modal from '../components/common/Modal';
 import WorkoutDetails from '../components/common/WorkoutDetails';
 import { addDays, diffDays, formatDateLabel, formatDuration, isValidDateKey, todayKey } from '../utils/time';
 
-type View = 'line' | 'calendar';
+type View = 'line' | 'calendar' | 'insights';
 const PRESETS: { label: string; days: number | 'all' }[] = [
   { label: '7D', days: 7 },
   { label: '30D', days: 30 },
@@ -22,7 +23,8 @@ export default function ProgressPage() {
   const { workouts, loaded, error } = useWorkouts();
   const [view, setView] = useState<View>(() => {
     try {
-      return localStorage.getItem('bsu.progressView') === 'calendar' ? 'calendar' : 'line';
+      const v = localStorage.getItem('bsu.progressView');
+      return v === 'calendar' || v === 'insights' ? v : 'line';
     } catch {
       return 'line';
     }
@@ -84,26 +86,29 @@ export default function ProgressPage() {
       <div className="page-head">
         <h1>Progress</h1>
         <div className="segmented" role="tablist" aria-label="Visualization">
-          <button role="tab" aria-selected={view === 'line'} className={view === 'line' ? 'on' : ''} onClick={() => changeView('line')}>Line graph</button>
+          <button role="tab" aria-selected={view === 'line'} className={view === 'line' ? 'on' : ''} onClick={() => changeView('line')}>Graph</button>
           <button role="tab" aria-selected={view === 'calendar'} className={view === 'calendar' ? 'on' : ''} onClick={() => changeView('calendar')}>Calendar</button>
+          <button role="tab" aria-selected={view === 'insights'} className={view === 'insights' ? 'on' : ''} onClick={() => changeView('insights')}>Insights</button>
         </div>
       </div>
 
       {error && <div className="banner error">Could not load workouts: {error}</div>}
 
-      <div className="tiles">
+      {view !== 'insights' && <div className="tiles">
         <Tile label="Workouts" value={String(summary.workouts)} />
         <Tile label="Active days" value={String(summary.activeDays)} />
         <Tile label="Total exercise" value={formatDuration(summary.totalSec)} mono />
         <Tile label="Best workout" value={summary.bestWorkout ? formatDuration(summary.bestWorkout.exerciseTimeSec) : '–'} mono
           sub={summary.bestWorkout ? formatDateLabel(summary.bestWorkout.date) : undefined} />
-      </div>
+      </div>}
 
       {loaded && workouts.length === 0 ? (
         <div className="card empty">
           <h3>No workouts yet</h3>
           <p className="muted">Finish a workout on the <a href="#/trainer">Trainer</a>, or add past workouts in <a href="#/history">History</a> (manually or by CSV import).</p>
         </div>
+      ) : view === 'insights' ? (
+        <InsightsView workouts={workouts} />
       ) : view === 'line' ? (
         <section className="card">
           <div className="filter-row">

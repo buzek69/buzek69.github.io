@@ -2,15 +2,23 @@ import { useState } from 'react';
 import type { WorkoutDraft } from '../../services/timerService';
 import { saveWorkout } from '../../services/workoutStore';
 import { refreshDriveFromClick } from '../../services/driveSyncService';
+import WorkoutExtras, { parseSleep, type Extras } from '../common/WorkoutExtras';
 import { formatDateLabel, formatDuration, formatDurationLong } from '../../utils/time';
 
 export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; onDone: (saved: boolean) => void }) {
   const [notes, setNotes] = useState('');
+  const [extras, setExtras] = useState<Extras>({});
+  const [sleepText, setSleepText] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
     if (saving) return;
+    const sleepHours = parseSleep(sleepText);
+    if (sleepHours === null) {
+      setError('Sleep must be a number of hours, like 7 or 7.5.');
+      return;
+    }
     refreshDriveFromClick(); // must run before any await: may open Google's sign-in popup
     setSaving(true);
     setError(null);
@@ -26,6 +34,8 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
         sessionDurationSec: draft.sessionDurationSec,
         restDurationSec: draft.restDurationSec,
         notes: notes.trim(),
+        ...extras,
+        sleepHours,
         source: 'tracked',
       });
       onDone(true);
@@ -62,10 +72,13 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
         <div><dt>Rest between songs</dt><dd className="mono">{formatDuration(draft.restDurationSec)}</dd></div>
       </dl>
 
+      <h3 className="extras-title">How was it? <em className="muted small">optional, powers the Insights</em></h3>
+      <WorkoutExtras value={extras} sleepText={sleepText} onChange={setExtras} onSleepText={setSleepText} />
+
       <label className="field">
         <span>Notes (optional)</span>
         <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
-          placeholder="How did it feel? Push-ups, squats, form notes..." maxLength={2000} />
+          placeholder="Anything else? Push-ups or squats, form, food..." maxLength={2000} />
       </label>
 
       {error && <p className="error-text">{error}</p>}

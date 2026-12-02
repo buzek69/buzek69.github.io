@@ -58,6 +58,9 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     in `src/config.ts` (public; empty hides the feature). Google's popup must be opened synchronously inside a click
     handler (Safari blocks it otherwise), so `requestTokenFromClick` is called before any `await`.
   - `csvService.ts`: CSV import/export and `dedupeImport`. `statsService.ts`: daily aggregation for Progress.
+  - `insightsService.ts`: pure analysis for the Progress "Insights" tab (`components/Progress/InsightsView.tsx`).
+    Group comparisons use `residuals()` (time minus the mean of the 6 nearest workouts by date), never raw averages,
+    so long-term progress doesn't masquerade as an effect. Reps = DOWN cues in the timeline up to the exercise time.
 - `src/pages/`, `src/components/`: UI. `src/types/`: shared model (`Workout`, `TimelineEvent`). `src/utils/time.ts`: date/duration helpers.
 - `server.mjs`: production static server plus `/api/workouts`; `--open` / `--stop` (PID in `.server.pid`).
 - `workoutFileApi.mjs`: the `/api/workouts` GET/PUT handler, shared by `server.mjs` and the Vite dev plugin in
@@ -79,6 +82,9 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
 - **CSV import must stay idempotent**: duplicates are skipped by id or by date + start time + exercise time + songs + notes.
   Accept comma/semicolon/tab, `YYYY-MM-DD` or `D.M.YYYY`, and seconds or `m:ss`. Keep `README.md`'s column list in sync.
 - **Loopback only.** The server binds to localhost and PUT requests are rejected unless their `Origin` is the app's own localhost origin. Don't expose it to the network.
+- **Optional workout extras**: `feeling` 1-5, `effort` 1-10, `failedAt` (`FailPoint`), `sleepHours`. Entered on the
+  review screen and in the edit form via `components/common/WorkoutExtras.tsx`; CSV columns `feeling, effort, failed_at, sleep_hours`.
+  Old workouts simply lack them; analysis must treat missing as unknown, not zero.
 - **`exercise` field**: every workout carries `exercise: 'bsu'`. It exists so other programs can be added later;
   keep it when changing the model.
 - Keyboard shortcuts (Space = start/pause, Enter = FAIL) are handled in the capture phase in `TrainerPage.tsx` and
