@@ -8,7 +8,7 @@ import MonthCalendar from '../components/Progress/MonthCalendar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import Modal from '../components/common/Modal';
 import WorkoutDetails from '../components/common/WorkoutDetails';
-import { addDays, diffDays, formatDateLabel, formatDuration, isValidDateKey, todayKey } from '../utils/time';
+import { addDays, diffDays, fromDateKey, formatDateLabel, formatDuration, isValidDateKey, todayKey } from '../utils/time';
 
 type View = 'line' | 'calendar' | 'insights';
 const PRESETS: { label: string; days: number | 'all' }[] = [
@@ -33,6 +33,7 @@ export default function ProgressPage() {
   const [range, setRange] = useState({ from: addDays(today, -29), to: today });
   const [year, setYear] = useState(new Date().getFullYear());
   const [selected, setSelected] = useState<string | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
 
   const byDay = useMemo(() => groupByDay(workouts), [workouts]);
   const series = useMemo(() => dailySeries(byDay, range.from, range.to), [byDay, range]);
@@ -111,26 +112,40 @@ export default function ProgressPage() {
         <InsightsView workouts={workouts} />
       ) : view === 'line' ? (
         <section className="card">
-          <div className="filter-row">
-            <div className="segmented small" aria-label="Range presets">
-              {PRESETS.map((p) => (
-                <button key={p.label} className={activePreset === p.label ? 'on' : ''} onClick={() => applyPreset(p.days)}>{p.label}</button>
-              ))}
-            </div>
-            <div className="row gap-sm wrap">
-              <button className="btn ghost icon" onClick={() => shift(-1)} aria-label="Previous period">‹</button>
-              <input type="date" value={range.from} max={range.to} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
-              <span className="muted">to</span>
-              <input type="date" value={range.to} min={range.from} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
-              <button className="btn ghost icon" onClick={() => shift(1)} aria-label="Next period">›</button>
-              <button className="btn ghost icon" onClick={() => zoom(0.5)} aria-label="Zoom in" title="Zoom in">＋</button>
-              <button className="btn ghost icon" onClick={() => zoom(2)} aria-label="Zoom out" title="Zoom out">－</button>
-            </div>
+          <div className="segmented small presets" aria-label="Range presets">
+            {PRESETS.map((p) => (
+              <button key={p.label} className={activePreset === p.label ? 'on' : ''} onClick={() => applyPreset(p.days)}>{p.label}</button>
+            ))}
           </div>
+          <div className="range-nav">
+            <button className="btn ghost icon" onClick={() => shift(-1)} aria-label="Previous period">‹</button>
+            <button className={`range-label ${customOpen ? 'open' : ''}`} onClick={() => setCustomOpen((o) => !o)}
+              aria-expanded={customOpen} title="Choose custom dates">
+              {rangeText(range.from, range.to)} <span className="muted">▾</span>
+            </button>
+            <button className="btn ghost icon" onClick={() => shift(1)} aria-label="Next period" disabled={range.to >= today}>›</button>
+            {!narrow && (
+              <span className="row gap-sm zoom-buttons">
+                <button className="btn ghost icon" onClick={() => zoom(0.5)} aria-label="Zoom in" title="Zoom in">＋</button>
+                <button className="btn ghost icon" onClick={() => zoom(2)} aria-label="Zoom out" title="Zoom out">－</button>
+              </span>
+            )}
+          </div>
+          {customOpen && (
+            <div className="custom-range">
+              <label className="field"><span>From</span>
+                <input type="date" value={range.from} max={range.to} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
+              </label>
+              <label className="field"><span>To</span>
+                <input type="date" value={range.to} min={range.from} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+              </label>
+              <button className="btn" onClick={() => setCustomOpen(false)}>Done</button>
+            </div>
+          )}
           <p className="small muted range-summary">
-            {formatDateLabel(range.from)} – {formatDateLabel(range.to)} · {span} days · {rangeDays} with workouts · {formatDuration(rangeTotal)} total
+            {span} days · {rangeDays} with workouts · {formatDuration(rangeTotal)} total
           </p>
-          <ProgressChart data={series} onSelectDay={setSelected} />
+          <ProgressChart data={series} onSelectDay={setSelected} compact={narrow} />
         </section>
       ) : (
         narrow ? (
@@ -190,4 +205,14 @@ function Tile({ label, value, sub, mono }: { label: string; value: string; sub?:
       {sub && <div className="small muted">{sub}</div>}
     </div>
   );
+}
+
+/** "Nov 3 – Dec 2, 2026"; the year is shown once when both dates share it. */
+function rangeText(from: string, to: string): string {
+  const f = fromDateKey(from);
+  const t = fromDateKey(to);
+  const sameYear = f.getFullYear() === t.getFullYear();
+  const a = f.toLocaleDateString(undefined, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  const b = t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${a} – ${b}`;
 }

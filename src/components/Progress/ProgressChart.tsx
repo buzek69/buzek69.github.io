@@ -10,6 +10,8 @@ import { formatDateLabel, formatDuration, fromDateKey } from '../../utils/time';
 interface Props {
   data: DayPoint[];
   onSelectDay: (date: string) => void;
+  /** Phone layout: shorter, no drag-to-zoom brush. */
+  compact?: boolean;
 }
 
 function shortTick(key: string, spanDays: number): string {
@@ -28,16 +30,18 @@ function niceSecondsTicks(max: number): number[] {
   return ticks;
 }
 
-export default function ProgressChart({ data, onSelectDay }: Props) {
+export default function ProgressChart({ data, onSelectDay, compact = false }: Props) {
   const c = useThemeColors();
   const max = useMemo(() => data.reduce((m, d) => Math.max(m, d.seconds ?? 0), 0), [data]);
   const ticks = useMemo(() => niceSecondsTicks(max), [max]);
   const span = data.length;
+  const brush = span > 14 && !compact;
+  const font = compact ? 11 : 12;
 
   return (
     <div className="chart-wrap" role="img" aria-label="Daily exercise time line graph">
-      <ResponsiveContainer width="100%" height={340}>
-        <LineChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: 4 }}
+      <ResponsiveContainer width="100%" height={compact ? 220 : 340}>
+        <LineChart data={data} margin={compact ? { top: 8, right: 8, bottom: 0, left: 0 } : { top: 12, right: 16, bottom: 4, left: 4 }}
           onClick={(state) => {
             const label = state?.activeLabel;
             if (typeof label === 'string') onSelectDay(label);
@@ -45,9 +49,9 @@ export default function ProgressChart({ data, onSelectDay }: Props) {
           style={{ cursor: 'pointer' }}>
           <CartesianGrid stroke={c['--grid']} strokeDasharray="0" vertical={false} />
           <XAxis dataKey="date" tickFormatter={(k: string) => shortTick(k, span)} stroke={c['--grid']}
-            tick={{ fill: c['--text-muted'], fontSize: 12 }} tickLine={false} minTickGap={24} />
+            tick={{ fill: c['--text-muted'], fontSize: font }} tickLine={false} minTickGap={compact ? 16 : 24} />
           <YAxis ticks={ticks} domain={[0, ticks[ticks.length - 1]]} tickFormatter={(v: number) => formatDuration(v)}
-            stroke="transparent" tick={{ fill: c['--text-muted'], fontSize: 12 }} width={56} />
+            stroke="transparent" tick={{ fill: c['--text-muted'], fontSize: font }} width={compact ? 42 : 56} />
           <Tooltip content={<DayTooltip />} cursor={{ stroke: c['--text-muted'], strokeWidth: 1 }} isAnimationActive={false} />
           <Line type="linear" dataKey="seconds" stroke={c['--series-1']} strokeWidth={2} connectNulls isAnimationActive={false}
             dot={(props: { cx?: number; cy?: number; payload?: DayPoint; key?: string }) => {
@@ -65,7 +69,7 @@ export default function ProgressChart({ data, onSelectDay }: Props) {
               return <circle cx={cx} cy={cy} r={7} fill={c['--series-1']} stroke={c['--surface-1']} strokeWidth={2} />;
             }}
           />
-          {span > 14 && (
+          {brush && (
             <Brush key={`${data[0]?.date}-${span}`} dataKey="date" height={26} travellerWidth={10}
               stroke={c['--series-1']} fill={c['--surface-1']} tickFormatter={(k: string) => shortTick(k, span)} />
           )}
@@ -74,8 +78,8 @@ export default function ProgressChart({ data, onSelectDay }: Props) {
       <div className="chart-legend small muted">
         <span><i className="dot solid" /> Workout day</span>
         <span><i className="dot hollow" /> Workout logged with 0:00</span>
-        <span>No marker = no workout</span>
-        {span > 14 && <span>Drag the handles under the chart to zoom</span>}
+        {!compact && <span>No marker = no workout</span>}
+        {brush && <span>Drag the handles under the chart to zoom</span>}
       </div>
     </div>
   );
@@ -92,7 +96,7 @@ function DayTooltip({ active, payload }: TooltipProps<number, string>) {
       ) : (
         <>
           <div className="tt-value mono">{formatDuration(p.seconds)}</div>
-          <div className="muted">{p.count} workout{p.count === 1 ? '' : 's'} · click for details</div>
+          <div className="muted">{p.count} workout{p.count === 1 ? '' : 's'} · tap for details</div>
         </>
       )}
     </div>
