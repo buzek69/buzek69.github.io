@@ -6,6 +6,7 @@ import Modal from '../components/common/Modal';
 import WorkoutDetails, { SourceBadge } from '../components/common/WorkoutDetails';
 import WorkoutForm from '../components/History/WorkoutForm';
 import DataPanel from '../components/History/DataPanel';
+import DrivePanel from '../components/History/DrivePanel';
 import { SongPanel } from '../components/Trainer/SongPicker';
 import { useEngine } from '../hooks/useEngine';
 import { formatDateLabel, formatDuration } from '../utils/time';
@@ -109,6 +110,7 @@ export default function HistoryPage() {
         )}
       </section>
 
+      <DrivePanel />
       <DataPanel />
       <SongPanel disabled={engine.phase === 'song' || engine.phase === 'rest'} />
 

@@ -121,3 +121,33 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
 export async function deleteMeta(key: string): Promise<void> {
   await tx(META, 'readwrite', (s) => s.delete(key));
 }
+
+const TOMBSTONES = 'deletedWorkouts';
+
+/** id -> ISO time of deletion, used by the Google Drive sync to propagate deletions. */
+export async function getTombstones(): Promise<Record<string, string>> {
+  return (await getMeta<Record<string, string>>(TOMBSTONES)) ?? {};
+}
+
+export async function setTombstones(t: Record<string, string>): Promise<void> {
+  await setMeta(TOMBSTONES, t);
+}
+
+export async function addTombstone(id: string): Promise<void> {
+  const t = await getTombstones();
+  t[id] = new Date().toISOString();
+  await setTombstones(t);
+}
+
+export async function deleteWorkouts(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(WORKOUTS, 'readwrite');
+    const s = t.objectStore(WORKOUTS);
+    ids.forEach((id) => s.delete(id));
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error ?? new Error('Database error.'));
+    t.onabort = () => reject(t.error ?? new Error('Delete aborted.'));
+  });
+}

@@ -6,3 +6,11 @@
  *    no bundled MP3 (each user picks their own song file), installable as a PWA.
  */
 export const HOSTED = import.meta.env.VITE_HOSTED === 'true';
+
+/**
+ * OAuth client ID (Google Cloud console, type "Web application") for the optional
+ * Google Drive sync. It is public by design (it identifies the app, it is not a secret).
+ * Allowed JavaScript origins must include https://buzek69.github.io and http://localhost:5173.
+ * Empty = the Drive sync option is hidden. VITE_GOOGLE_CLIENT_ID overrides it (test builds).
+ */
+export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';

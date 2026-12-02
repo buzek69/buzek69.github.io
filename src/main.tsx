@@ -2,19 +2,26 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
-import { loadWorkouts, syncWithLocalFile } from './services/workoutStore';
+import { initLinkedFile, loadWorkouts, syncLinkedFile, syncWithLocalFile } from './services/workoutStore';
 import { retryLocalFile } from './services/localFileService';
-import { initFileSync } from './services/fileSyncService';
 import { requestPersistentStorage } from './services/storageService';
 import { HOSTED } from './config';
+import { initDrive, syncDrive } from './services/driveSyncService';
 
-void loadWorkouts().then(syncWithLocalFile);
-void initFileSync();
+void loadWorkouts().then(syncWithLocalFile).then(initLinkedFile).then(initDrive);
 void requestPersistentStorage();
-// Pick up changes made in another tab when this one regains focus.
-window.addEventListener('focus', () => {
-  void loadWorkouts();
+// Pick up changes made in another tab, or written to the linked file by another device,
+// when the app comes back to the foreground (phones fire visibilitychange rather than focus).
+let lastForeground = 0;
+const onForeground = () => {
+  if (Date.now() - lastForeground < 2000) return; // focus + visibilitychange fire together
+  lastForeground = Date.now();
+  void loadWorkouts().then(syncLinkedFile).then(syncDrive);
   retryLocalFile();
+};
+window.addEventListener('focus', onForeground);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') onForeground();
 });
 
 // Hosted build only: offline support and "Add to Home Screen". The local version is

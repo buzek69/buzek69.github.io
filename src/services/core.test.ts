@@ -204,3 +204,78 @@ describe('song file picker', () => {
     expect(isAudioFile({ name: 'fake.mp3', type: 'video/mp4' })).toBe(false);
   });
 });
+
+describe('linked file merge', () => {
+  const OLD = '1970-01-01T00:00:00.000Z';
+  it('treats rows without timestamps as old', () => {
+    const { workouts } = csvToWorkouts('id,date,exercise_time_sec\na,2026-11-01,100', OLD);
+    expect(workouts[0].updatedAt).toBe(OLD);
+    expect(workouts[0].createdAt).toBe(OLD);
+  });
+  it('a file row without updated_at never overrides an edit made in the app', async () => {
+    const { mergeWorkouts } = await import('./localFileService');
+    const local = w({ id: 'a', date: '2026-11-01', exerciseTimeSec: 200, updatedAt: '2026-11-02T10:00:00.000Z' });
+    const { workouts: file } = csvToWorkouts('id,date,exercise_time_sec\na,2026-11-01,100', OLD);
+    const r = mergeWorkouts([local], file);
+    expect(r.toLocal).toHaveLength(0);
+    expect(r.merged[0].exerciseTimeSec).toBe(200);
+    expect(r.fileIsStale).toBe(true);
+  });
+  it('brings in workouts from another device and round-trips through CSV', async () => {
+    const { mergeWorkouts } = await import('./localFileService');
+    const phone = w({ id: 'p', date: '2026-11-05', notes: 'from phone' });
+    const pc = w({ id: 'c', date: '2026-11-06', notes: 'from pc' });
+    const { workouts: file } = csvToWorkouts(workoutsToCsv([phone]), OLD);
+    const r = mergeWorkouts([pc], file);
+    expect(r.toLocal.map((x) => x.id)).toEqual(['p']);
+    expect(r.merged.map((x) => x.id).sort()).toEqual(['c', 'p']);
+  });
+});
+
+describe('Google Drive sync merge', () => {
+  const at = (d: string) => `2026-11-${d}T10:00:00.000Z`;
+  const now = new Date('2026-12-01T00:00:00.000Z');
+  it('first sync uploads everything local', async () => {
+    const { mergeSync, emptySyncFile } = await import('./syncMerge');
+    const r = mergeSync([w({ id: 'a' })], {}, emptySyncFile(), now);
+    expect(r.uploadNeeded).toBe(true);
+    expect(r.file.workouts.map((x) => x.id)).toEqual(['a']);
+    expect(r.toLocal).toHaveLength(0);
+  });
+  it('brings workouts from the other device in, nothing to upload when equal', async () => {
+    const { mergeSync, emptySyncFile } = await import('./syncMerge');
+    const a = w({ id: 'a', updatedAt: at('10') });
+    const b = w({ id: 'b', date: '2026-11-11', updatedAt: at('11') });
+    const r = mergeSync([a], {}, { ...emptySyncFile(), workouts: [a, b] }, now);
+    expect(r.toLocal.map((x) => x.id)).toEqual(['b']);
+    expect(r.uploadNeeded).toBe(false);
+  });
+  it('a deletion on another device removes the workout here and stays deleted', async () => {
+    const { mergeSync, emptySyncFile } = await import('./syncMerge');
+    const a = w({ id: 'a', updatedAt: at('10') });
+    const r = mergeSync([a], {}, { ...emptySyncFile(), workouts: [], deleted: { a: at('12') } }, now);
+    expect(r.deleteLocal).toEqual(['a']);
+    expect(r.file.workouts).toHaveLength(0);
+    expect(r.deleted).toEqual({ a: at('12') });
+  });
+  it('a local deletion is uploaded instead of the workout coming back', async () => {
+    const { mergeSync, emptySyncFile } = await import('./syncMerge');
+    const a = w({ id: 'a', updatedAt: at('10') });
+    const r = mergeSync([], { a: at('12') }, { ...emptySyncFile(), workouts: [a] }, now);
+    expect(r.toLocal).toHaveLength(0);
+    expect(r.file.workouts).toHaveLength(0);
+    expect(r.uploadNeeded).toBe(true);
+  });
+  it('a workout saved again after being deleted comes back', async () => {
+    const { mergeSync, emptySyncFile } = await import('./syncMerge');
+    const a = w({ id: 'a', updatedAt: at('15') });
+    const r = mergeSync([a], {}, { ...emptySyncFile(), deleted: { a: at('12') } }, now);
+    expect(r.file.workouts.map((x) => x.id)).toEqual(['a']);
+    expect(r.deleted).toEqual({});
+  });
+  it('rejects files that are not ours', async () => {
+    const { parseSyncFile } = await import('./syncMerge');
+    expect(() => parseSyncFile('{"hello":1}')).toThrow();
+    expect(parseSyncFile('').workouts).toEqual([]);
+  });
+});

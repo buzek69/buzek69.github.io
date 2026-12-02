@@ -6,7 +6,8 @@ Notes for AI assistants working on this repo. User-facing docs are in `README.md
 
 Bring Sally Up Trainer: a React 18 + TypeScript + Vite app (charts with Recharts).
 It has three hash-routed pages (`#trainer`, `#progress`, `#history`, see `src/hooks/useHashRoute.ts`).
-It has no accounts and no external network calls. Keep it that way.
+It has no accounts or server of its own and makes no external calls, with one opt-in exception: the Google Drive
+sync, which loads Google's sign-in script and calls the Drive API only after the user taps Connect. Keep it that way.
 
 One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOSTED=true`):
 
@@ -15,7 +16,7 @@ One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOS
 - **Hosted**: a static site on GitHub Pages for the owner's friends and phones (`.github/workflows/pages.yml`).
   No server API (`localFileService` is a no-op), no bundled audio (each user picks a song file, stored as a Blob in
   IndexedDB by `audioService`), and a PWA (`public/manifest.webmanifest`, `public/sw.js`, registered in `main.tsx`
-  only when hosted). Workouts live only in that browser; backup is CSV export/import.
+  only when hosted). Workouts live in that browser; sharing between devices is the Google Drive sync.
 
 Any change must work in both. Use relative URLs (`data/...`, `api/...`, `vite.config.ts` has `base: './'`),
 because the hosted site lives in a sub-folder (`/<repo>/`).
@@ -47,7 +48,17 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     IndexedDB if there is one, else the bundled MP3 (local) or status `missing` (hosted). Picker UI: `components/Trainer/SongPicker.tsx`.
   - `timelineService.ts`: parses `public/data/bsu-timeline.json` and answers "what movement is it at time t".
   - `workoutStore.ts`: in-memory cache of workouts backed by IndexedDB (`storageService.ts`). Every mutation goes
-    DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`) and the linked CSV (`fileSyncService.ts`).
+    DB -> cache -> listeners -> mirrored to `data/workouts.json` (`localFileService.ts`) and the linked CSV (`fileSyncService.ts`),
+    then `onLocalChange` listeners (the Drive sync). Changes pulled from Drive come in via `applyRemoteChanges`, which
+    does not notify those listeners (no sync loop). Deletions are recorded as tombstones (`storageService` meta `deletedWorkouts`).
+  - Linked file (`fileSyncService.ts` + `syncLinkedFile` etc. in `workoutStore.ts`): a CSV the user opens/creates via the
+    File System Access API, read and merged on start/foreground, rewritten after changes. Writes are blocked until the
+    first successful read+merge, and a file that is not a workout CSV is refused, never overwritten.
+  - Google Drive sync: `driveService.ts` (Google Identity Services token + Drive REST, scope `drive.file`, one file
+    `Bring Sally Up workouts.json`), `syncMerge.ts` (pure two-way merge with tombstones, unit-tested),
+    `driveSyncService.ts` (when to sync, state for `components/History/DrivePanel.tsx`). Client ID: `GOOGLE_CLIENT_ID`
+    in `src/config.ts` (public; empty hides the feature). Google's popup must be opened synchronously inside a click
+    handler (Safari blocks it otherwise), so `requestTokenFromClick` is called before any `await`.
   - `csvService.ts`: CSV import/export and `dedupeImport`. `statsService.ts`: daily aggregation for Progress.
 - `src/pages/`, `src/components/`: UI. `src/types/`: shared model (`Workout`, `TimelineEvent`). `src/utils/time.ts`: date/duration helpers.
 - `server.mjs`: production static server plus `/api/workouts`; `--open` / `--stop` (PID in `.server.pid`).

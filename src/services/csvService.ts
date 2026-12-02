@@ -145,7 +145,11 @@ export interface CsvImportResult {
   errors: { row: number; message: string }[];
 }
 
-export function csvToWorkouts(text: string): CsvImportResult {
+/**
+ * @param missingTimestamp value for rows without created_at / updated_at. Imports use "now";
+ *   the linked-file sync passes an old date so such rows never override newer edits when merging.
+ */
+export function csvToWorkouts(text: string, missingTimestamp = new Date().toISOString()): CsvImportResult {
   const rows = parseCsv(text);
   if (rows.length === 0) return { workouts: [], errors: [{ row: 0, message: 'The file is empty.' }] };
   const headers = rows[0].map(normHeader);
@@ -156,7 +160,7 @@ export function csvToWorkouts(text: string): CsvImportResult {
   }
   const workouts: Workout[] = [];
   const errors: CsvImportResult['errors'] = [];
-  const now = new Date().toISOString();
+  const now = missingTimestamp;
   for (let r = 1; r < rows.length; r++) {
     const rec: Record<string, string> = {};
     headers.forEach((h, i) => {

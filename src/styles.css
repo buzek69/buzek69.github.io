@@ -377,6 +377,8 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .badge.tracked { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); }
 .badge.manual { color: var(--text-secondary); }
 .data-panel { display: flex; flex-direction: column; gap: 10px; }
+.drive-panel { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.drive-panel h3, .drive-panel p { margin: 0; }
 .data-panel p { margin: 0; }
 .linked { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .linked.local-file { border-top: 0; padding-top: 0; }

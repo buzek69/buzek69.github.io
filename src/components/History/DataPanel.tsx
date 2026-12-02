@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useLinkState, useLocalFileState, useWorkouts } from '../../hooks/useWorkouts';
 import { csvToWorkouts, downloadText, workoutsToCsv } from '../../services/csvService';
-import { importWorkouts } from '../../services/workoutStore';
-import { linkCsvFile, reconnectCsvFile, unlinkCsvFile } from '../../services/fileSyncService';
+import { createLinkedFile, importWorkouts, openLinkedFile, reconnectLinkedFile, syncLinkedFile } from '../../services/workoutStore';
+import { canCreateFile, canOpenFile, unlinkFile } from '../../services/fileSyncService';
+import { HOSTED } from '../../config';
 import { todayKey } from '../../utils/time';
 
 /** CSV export / import (backup & restore) and the optional linked CSV file. */
@@ -47,6 +48,7 @@ export default function DataPanel() {
   };
 
   const run = async (fn: () => Promise<void>) => {
+    setReport(null);
     try {
       await fn();
     } catch (err) {
@@ -62,9 +64,10 @@ export default function DataPanel() {
         {localFile.status === 'hosted' && (
           <p className="small">
             Your workouts are stored only in this browser, on this device. Nobody else can see them.
-            To keep a copy elsewhere or move them to another device, use <strong>Export CSV</strong> and <strong>Import CSV</strong>
-            {link.status !== 'unsupported' ? <>, or link a CSV file below for automatic backups</> : null}.
-            Clearing this site's browser data deletes them, so export a backup now and then.
+            {link.status !== 'unsupported'
+              ? <> To keep them in a file on your device too, use <strong>Workout file on this device</strong> below.</>
+              : <> To keep a copy or move them to another device, use <strong>Export CSV</strong> and <strong>Import CSV</strong>.</>}
+            {' '}Clearing this site's browser data deletes the browser copy.
           </p>
         )}
         {localFile.status === 'checking' && <p className="small muted">Connecting to the workout file...</p>}
@@ -106,32 +109,56 @@ export default function DataPanel() {
       )}
 
       <div className="linked">
-        <h4>Linked CSV file <span className="muted small">(optional)</span></h4>
+        <h4>Workout file on this device <span className="muted small">(optional)</span></h4>
         {link.status === 'unsupported' && (
-          <p className="small muted">Your browser does not support direct file access. Use Chrome or Edge for automatic CSV sync, or export manually.</p>
+          <p className="small muted">
+            This browser can't keep a file on your device updated{HOSTED ? ' (iPhone / Safari and Firefox can’t)' : ''}.
+            Use Export CSV and Import CSV instead{HOSTED ? ', or open the app in Chrome on Android or on a computer' : ', or use Chrome or Edge'}.
+          </p>
         )}
         {link.status === 'none' && (
           <>
-            <p className="small muted">Pick a CSV file once. The app then rewrites it after every change, so you always have an up-to-date backup on disk.</p>
-            <button className="btn" onClick={() => run(() => linkCsvFile(workouts))}>Link a CSV file...</button>
+            <p className="small muted">
+              Keep your workouts in a CSV file you choose. The app reads it when it starts and saves to it after every change,
+              so the file always has your full history. Opening a file that already has workouts merges them in; nothing is lost.
+            </p>
+            <div className="row gap wrap">
+              {canOpenFile() && (
+                <button className="btn" onClick={() => run(async () => {
+                  const { added } = await openLinkedFile();
+                  setReport({ kind: 'ok', text: added > 0 ? `File linked. Added ${added} workout${added === 1 ? '' : 's'} from it.` : 'File linked.' });
+                })}>Open existing file...</button>
+              )}
+              {canCreateFile() && (
+                <button className="btn" onClick={() => run(async () => {
+                  await createLinkedFile();
+                  setReport({ kind: 'ok', text: 'New file created. Your workouts are saved to it from now on.' });
+                })}>Create new file...</button>
+              )}
+            </div>
           </>
         )}
         {link.status === 'needs-permission' && (
           <>
-            <p className="small">Linked to <strong>{link.name}</strong>. Click to allow writing to it again (the browser asks once per session).</p>
+            <p className="small">Linked to <strong>{link.name}</strong>. Tap Reconnect to allow the app to use it again (the browser asks once per session).</p>
             <div className="row gap">
-              <button className="btn primary" onClick={() => run(() => reconnectCsvFile(workouts))}>Reconnect</button>
-              <button className="btn ghost" onClick={() => run(unlinkCsvFile)}>Unlink</button>
+              <button className="btn primary" onClick={() => run(reconnectLinkedFile)}>Reconnect</button>
+              <button className="btn ghost" onClick={() => run(unlinkFile)}>Unlink</button>
             </div>
           </>
         )}
         {link.status === 'linked' && (
           <>
             <p className="small">
-              Syncing to <strong>{link.name}</strong>{link.lastWrite ? ` · last written ${link.lastWrite}` : ''}
+              Synced with <strong>{link.name}</strong>
+              {link.lastWrite ? ` · last saved ${link.lastWrite}` : link.lastRead ? ` · last read ${link.lastRead}` : ''}
             </p>
             {link.error && <p className="error-text small">{link.error}</p>}
-            <button className="btn ghost" onClick={() => run(unlinkCsvFile)}>Unlink</button>
+            <div className="row gap">
+              <button className="btn ghost" onClick={() => run(syncLinkedFile)}>Sync now</button>
+              <button className="btn ghost" onClick={() => run(unlinkFile)}>Unlink</button>
+            </div>
+            <p className="small muted">Unlinking keeps the file and your workouts; the app just stops updating the file.</p>
           </>
         )}
       </div>

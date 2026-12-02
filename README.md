@@ -1,7 +1,9 @@
 # Bring Sally Up Trainer
 
 A web app for Bring Sally Up training: a synchronized trainer, progress graphs and a workout history.
-There are no accounts, no cloud and no external calls. It comes in two flavours from the same code:
+There are no accounts of its own and no server of its own. The only outside service is the optional
+[Google Drive sync](#google-drive-sync-phone--computer), which talks to the user's own Drive and nothing else.
+It comes in two flavours from the same code:
 
 - **Local version (Windows):** runs on your own computer, plays the MP3 from the app folder and saves every
   workout to `data\workouts.json`. Setup below.
@@ -90,8 +92,34 @@ earlier to cancel out your reaction delay. You can fine-tune the JSON by hand af
 - **Export CSV** saves everything. **Import CSV** merges and skips duplicates (same id, or same date, time, exercise time,
   songs and notes), so re-importing a backup is safe. Comma, semicolon (Excel in many European locales) and
   tab-separated files work. Dates may be `YYYY-MM-DD` or `D.M.YYYY`, and durations may be seconds or `m:ss`.
-- **Linked CSV file** (Chrome / Edge): pick a file once and the app rewrites it after every change, giving you an
-  automatic on-disk backup. After a browser restart, click **Reconnect** to re-grant access.
+- **Workout file on this device** (desktop Chrome / Edge, Chrome on Android): **Open existing file** or
+  **Create new file** once. The app merges the file's workouts in, reads it again on every start and whenever the app
+  comes back to the foreground, and rewrites it after every change. A file that is not a workout CSV is refused, not
+  overwritten. After a browser restart, click **Reconnect** to re-grant access. Not available in Safari / iPhone or Firefox.
+
+## Google Drive sync (phone + computer)
+
+One history on every device, Android and iPhone included: on the History page, **Connect Google Drive** with the same
+Google account on each device. The app keeps `Bring Sally Up workouts.json` in that person's own Drive and merges it
+with each device:
+
+- New and edited workouts go both ways (the newer edit wins). Deleted workouts are deleted everywhere.
+- It syncs on start, when the app comes back to the foreground, about 1.5 s after every change, and on **Sync now**.
+- Google's sign-in token lasts an hour. After that the panel says so, and the next **Sync now** or **Save workout**
+  tap renews it (Google's window opens and closes by itself). Changes made meanwhile are kept and uploaded then.
+- Permission is `drive.file`: the app can only see the file it created, nothing else in the Drive. Data goes straight
+  from the browser to Google. Each friend connects their own Google account and has their own file.
+
+**One-time setup (owner only):** the app needs a Google OAuth client ID.
+1. https://console.cloud.google.com → create a project (any name).
+2. **APIs & Services → Library**: enable **Google Drive API**.
+3. **Google Auth Platform** (OAuth consent screen): app name, your email, audience **External**; under **Data access**
+   add the scope `.../auth/drive.file`; then **Publish app** (with only this scope no Google review is needed).
+4. **Clients → Create client → Web application**. Authorized JavaScript origins: `https://<your-user>.github.io`
+   and `http://localhost:5173`. No redirect URIs.
+5. Put the client ID in `src/config.ts` (`GOOGLE_CLIENT_ID`), commit and push. It is not a secret.
+
+Until a client ID is set, the Drive card is hidden.
 
 CSV columns: `id, date, start_time, exercise_time_sec, completed_songs, final_song_sec, session_duration_sec,
 rest_duration_sec, source, notes, exercise, created_at, updated_at`. Only `date` and `exercise_time_sec` are required on import.
@@ -108,9 +136,9 @@ How it differs from the local version:
   file from `public/audio/`). On first use the Trainer asks the user to **Choose song file**. The file is stored in that
   browser (IndexedDB), so it is picked once per device, works offline and never leaves the device.
   Use the same recording the timeline was made for, or the arrows will be out of sync.
-- **Workouts live in the browser only.** There is no server and no `data\workouts.json`. Use **Export CSV** /
-  **Import CSV** to back up or move workouts between devices (and the linked CSV file in desktop Chrome / Edge).
-  Clearing the site's browser data deletes them.
+- **Workouts live in the browser.** There is no server and no `data\workouts.json`. To share them between devices
+  use **Google Drive sync**; to back them up use **Export CSV** / **Import CSV** or a workout file on the device.
+  Clearing the site's browser data deletes the browser copy.
 - **Installable and offline.** It is a PWA: on Android use Chrome's **Install app** / **Add to Home screen**, on iPhone
   Safari's **Share → Add to Home Screen**. After the first visit it also works without a connection.
 - **The screen stays on** during a workout (Screen Wake Lock), because a locked phone pauses timers and can block the

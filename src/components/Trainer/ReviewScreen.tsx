@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { WorkoutDraft } from '../../services/timerService';
 import { saveWorkout } from '../../services/workoutStore';
+import { refreshDriveFromClick } from '../../services/driveSyncService';
 import { formatDateLabel, formatDuration, formatDurationLong } from '../../utils/time';
 
 export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; onDone: (saved: boolean) => void }) {
@@ -10,6 +11,7 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
 
   const save = async () => {
     if (saving) return;
+    refreshDriveFromClick(); // must run before any await: may open Google's sign-in popup
     setSaving(true);
     setError(null);
     try {
