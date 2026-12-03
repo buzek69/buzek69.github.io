@@ -147,7 +147,7 @@ rest_duration_sec, source, notes, feeling, effort, sleep_hours, partners, exerci
 
 Every push to `master` builds the hosted version and publishes it with GitHub Actions
 (`.github/workflows/pages.yml`). One-time setup: on GitHub open the repo's **Settings → Pages** and set
-**Source** to **GitHub Actions**. The site then lives at `https://<your-user>.github.io/<repo>/`.
+**Source** to **GitHub Actions**. The site then lives at `https://<your-user>.github.io/<repo>/`, or at `https://<your-user>.github.io/` if the repository is named `<your-user>.github.io` (this one is: **https://buzek69.github.io**).
 
 How it differs from the local version:
 

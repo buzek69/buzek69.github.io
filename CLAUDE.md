@@ -20,7 +20,7 @@ One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOS
   only when hosted). Workouts live in that browser; sharing between devices is the Google Drive sync.
 
 Any change must work in both. Use relative URLs (`data/...`, `api/...`, `vite.config.ts` has `base: './'`),
-because the hosted site lives in a sub-folder (`/<repo>/`).
+because the hosted site may live in a sub-folder (it is at the root of https://buzek69.github.io today, repo `buzek69/buzek69.github.io`).
 
 ## Commands
 
@@ -37,7 +37,7 @@ which only builds when `dist/` is missing, so tell them to run `start.bat --rebu
 Files in `public/` (MP3, timeline JSON) are served live by `local/server.mjs` before `dist/` and need no rebuild.
 
 To test the hosted build, build it somewhere other than `dist/` (which is the local build `start.bat` serves):
-`VITE_HOSTED=true npx vite build --outDir <scratch>/sallyUp`, then serve `<scratch>` and open `/sallyUp/`.
+`VITE_HOSTED=true npx vite build --outDir <scratch>/site`, then serve `<scratch>` and open `/site/` (a sub-folder, to check relative URLs).
 `node scripts/make-icons.mjs` regenerates the PWA icons in `public/icons/`.
 
 ## Layout
