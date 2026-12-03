@@ -52,6 +52,20 @@ These can be edited later in History and feed the Insights.
 
 If the browser is refreshed or closed mid-workout, the Trainer offers to recover that session on the next visit.
 
+### Train together
+
+Work out with friends somewhere else, in step: tap **Train together** under the Trainer, type your name and
+**Create a room**. Friends tap **Train together**, type the 4-character code and **Join**. Anyone in the room presses
+**START FOR EVERYONE**: after a 5-second countdown the song starts on every phone at the same moment, rests line up,
+and **PAUSE** / **RESUME** pause everyone. **FAIL** ends only your own workout; the others keep going. The room shows
+each person's round and time. When you save, **Trained with** is already filled in with the people in the room.
+
+Everyone needs their own song file (the app warns if the lengths differ). Rest length comes from whoever presses START.
+If a phone blocks the song from starting by itself, the button shows **PLAY**: tap it to jump in at the right spot.
+Rooms run on Google Firebase (Realtime Database, anonymous sign-in, free tier); only your name and live status
+(round, exercise time) are shared, and only while you're in a room. The database rules are in `firebase/database.rules.json`
+(paste them into the Firebase console, Realtime Database → Rules, after changing them).
+
 ## Movement timeline
 
 The arrows (DOWN / HOLD DOWN / UP / HOLD UP) are driven by `public/data/bsu-timeline.json`:

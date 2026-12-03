@@ -15,3 +15,18 @@ export const HOSTED = import.meta.env.VITE_HOSTED === 'true';
  */
 export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID
   || '43393091283-otg8vr6mn8v6n4kdq5uvo5tn0pliv3af.apps.googleusercontent.com';
+
+/**
+ * Firebase web config for "Train together" rooms (Realtime Database + anonymous sign-in).
+ * Public by design: access is limited by firebase/database.rules.json. Project "sally-up".
+ * The SDK is loaded only when the user opens Train together. Empty apiKey = the feature is hidden.
+ */
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDWW1_Dp1IEGEMRQQp_DFrrfTi9kHr1v1I',
+  authDomain: 'sally-up.firebaseapp.com',
+  databaseURL: 'https://sally-up-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'sally-up',
+  storageBucket: 'sally-up.firebasestorage.app',
+  messagingSenderId: '43393091283',
+  appId: '1:43393091283:web:a4111b782edbc5b085b626',
+};

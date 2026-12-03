@@ -3,6 +3,7 @@ import type { WorkoutDraft } from '../../services/timerService';
 import { saveWorkout } from '../../services/workoutStore';
 import { refreshDriveFromClick } from '../../services/driveSyncService';
 import PartnerPicker from '../common/PartnerPicker';
+import { roomPartners } from '../../services/roomService';
 import WorkoutExtras, { parseSleep, type Extras } from '../common/WorkoutExtras';
 import { formatDateLabel, formatDuration, formatDurationLong } from '../../utils/time';
 
@@ -10,7 +11,7 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
   const [notes, setNotes] = useState('');
   const [extras, setExtras] = useState<Extras>({});
   const [sleepText, setSleepText] = useState('');
-  const [partners, setPartners] = useState<string[]>([]);
+  const [partners, setPartners] = useState<string[]>(() => roomPartners(draft.id));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

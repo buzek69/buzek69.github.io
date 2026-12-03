@@ -145,6 +145,21 @@ class AudioService {
     this.el.pause();
   }
 
+  /**
+   * Call inside a tap. Plays a muted instant and stops, so a later play() that is not
+   * inside a tap (Train together starts the song on a timer) is allowed on iPhone.
+   */
+  unlock(): void {
+    const el = this.el;
+    if (!el.paused || this.status !== 'ready') return;
+    const t = el.currentTime;
+    el.muted = true;
+    el.play()
+      .then(() => { if (el.muted) { el.pause(); el.currentTime = t; } })
+      .catch(() => { /* not allowed: playback will ask for a tap later */ })
+      .finally(() => { el.muted = false; });
+  }
+
   retry(): void {
     if (this.status === 'missing') return;
     this.setStatus('loading');

@@ -6,8 +6,9 @@ Notes for AI assistants working on this repo. User-facing docs are in `README.md
 
 Bring Sally Up Trainer: a React 18 + TypeScript + Vite app (charts with Recharts).
 It has three hash-routed pages (`#trainer`, `#progress`, `#history`, see `src/hooks/useHashRoute.ts`).
-It has no accounts or server of its own and makes no external calls, with one opt-in exception: the Google Drive
-sync, which loads Google's sign-in script and calls the Drive API only after the user taps Connect. Keep it that way.
+It has no accounts or server of its own and makes no external calls, with two opt-in exceptions: the Google Drive
+sync, which loads Google's sign-in script and calls the Drive API only after the user taps Connect, and "Train together"
+rooms (Firebase), whose SDK is loaded by dynamic import only when the user creates or joins a room. Keep it that way.
 
 One codebase, two builds, switched by `HOSTED` in `src/config.ts` (env `VITE_HOSTED=true`):
 
@@ -57,6 +58,13 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     `driveSyncService.ts` (when to sync, state for `components/History/DrivePanel.tsx`). Client ID: `GOOGLE_CLIENT_ID`
     in `src/config.ts` (public; empty hides the feature). Google's popup must be opened synchronously inside a click
     handler (Safari blocks it otherwise), so `requestTokenFromClick` is called before any `await`.
+  - Train together (Firebase, project `sally-up`, config `FIREBASE_CONFIG` in `src/config.ts`): `roomSchedule.ts` is the
+    pure shared timeline (`targetAt(plan, serverNow)` -> countdown / song position / rest, group pause via `pausedAt`,
+    `resumeAt`, `pausedTotal`; unit-tested). `roomService.ts` loads Firebase lazily, signs in anonymously, keeps
+    `rooms/{CODE}` (rules: `firebase/database.rules.json`, must match any field you add), uses `.info/serverTimeOffset`
+    for the clock, and every 250 ms calls `engine.syncTo(target, rest)`, which seeks only when drift > 0.25 s.
+    FAIL is local; PAUSE goes to the room while following (`isFollowingRoom`). `audio.unlock()` runs in the Create/Join/Start
+    click so iPhones allow the timed play(). `roomPartners(draft.id)` prefills "Trained with". UI: `components/Trainer/TrainTogether.tsx`.
   - `csvService.ts`: CSV import/export and `dedupeImport`. `statsService.ts`: daily aggregation for Progress.
   - `insightsService.ts`: pure analysis for the Progress "Insights" tab (`components/Progress/InsightsView.tsx`).
     Group comparisons use `residuals()` (time minus the mean of the 6 nearest workouts by date), never raw averages,

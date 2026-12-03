@@ -9,12 +9,27 @@ import RestCountdown from '../components/Trainer/RestCountdown';
 import ReviewScreen from '../components/Trainer/ReviewScreen';
 import { SongMissingBanner, useSongPicker } from '../components/Trainer/SongPicker';
 import { useWorkouts } from '../hooks/useWorkouts';
+import TrainTogether, { useRoom } from '../components/Trainer/TrainTogether';
+import { getRoomState, isFollowingRoom, roomsAvailable, startTogether, togglePauseTogether } from '../services/roomService';
 import { dayStreak } from '../services/insightsService';
 import { formatDuration, formatDateLabel, todayKey } from '../utils/time';
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
+}
+
+/** START: for the whole room when in one, else just here. */
+function startAction(): void {
+  if (getRoomState().status === 'in-room') {
+    if (getRoomState().target?.kind !== 'countdown') void startTogether();
+  } else void getEngine().start();
+}
+
+/** PAUSE / RESUME: for the whole room while following one. */
+function pauseAction(): void {
+  if (isFollowingRoom()) void togglePauseTogether();
+  else void getEngine().togglePause();
 }
 
 /** Remove focus from a clicked control so Enter/Space never re-trigger it. */
@@ -32,6 +47,11 @@ export default function TrainerPage() {
   const { workouts, loaded } = useWorkouts();
 
   const active = s.phase === 'song' || s.phase === 'rest';
+  const room = useRoom();
+  const inRoom = room.status === 'in-room';
+  const countdown = inRoom && !active && room.target?.kind === 'countdown' ? room.target.inMs : null;
+  // Following a room whose song plays, but this browser blocked playback: the button joins in.
+  const needsTap = room.following && s.paused && room.target != null && room.target.kind !== 'countdown' && !room.target.paused;
 
   // Offer to recover a workout interrupted by a refresh / closed browser.
   useEffect(() => {
@@ -60,10 +80,10 @@ export default function TrainerPage() {
       } else if (e.key === ' ' || e.code === 'Space') {
         if (phase === 'song' || phase === 'rest') {
           e.preventDefault();
-          void engine.togglePause();
+          pauseAction();
         } else if (phase === 'idle') {
           e.preventDefault();
-          void engine.start();
+          startAction();
         }
       }
     };
@@ -139,21 +159,27 @@ export default function TrainerPage() {
       </section>
 
       <section className="stage">
-        {s.phase === 'rest'
+        {countdown != null
+          ? <div className="room-countdown" role="timer" aria-live="assertive">
+              <span className="eyebrow">Starting together in</span>
+              <span className="mono">{Math.ceil(countdown / 1000)}</span>
+            </div>
+          : s.phase === 'rest'
           ? <RestCountdown remaining={s.restRemaining} duration={s.restDuration} nextRound={s.round} paused={s.paused} />
           : <MovementIndicator timeline={timeline} position={s.songPosition} paused={s.paused} idle={s.phase === 'idle'} />}
       </section>
 
       <div className="controls">
         {!active ? (
-          <button className="btn start xl" onClick={() => { blurActive(); setSavedNotice(false); void engine.start(); }}
-            disabled={audioStatus !== 'ready'}>
-            {audioStatus === 'loading' ? 'Loading audio...' : audioStatus === 'missing' ? 'Choose a song first' : 'START'}
+          <button className="btn start xl" onClick={() => { blurActive(); setSavedNotice(false); startAction(); }}
+            disabled={audioStatus !== 'ready' || countdown != null}>
+            {audioStatus === 'loading' ? 'Loading audio...' : audioStatus === 'missing' ? 'Choose a song first'
+              : countdown != null ? 'Get ready...' : inRoom ? 'START FOR EVERYONE' : 'START'}
           </button>
         ) : (
           <>
-            <button className="btn pause xl" onClick={() => { blurActive(); void engine.togglePause(); }}>
-              {s.paused ? 'RESUME' : 'PAUSE'}
+            <button className="btn pause xl" onClick={() => { blurActive(); pauseAction(); }}>
+              {needsTap ? 'PLAY' : s.paused ? 'RESUME' : 'PAUSE'}
             </button>
             <button className="btn fail xl" onClick={() => { blurActive(); engine.fail(); }}>FAIL</button>
           </>
@@ -166,6 +192,8 @@ export default function TrainerPage() {
       <div className="settings-row">
         <RestSetting value={s.restDuration} disabled={active} onChange={(v) => engine.setRestDuration(v)} />
       </div>
+
+      {roomsAvailable && <TrainTogether songLen={s.songDuration} />}
 
     </div>
   );

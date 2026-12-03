@@ -1,3 +1,4 @@
+import { CODE_RE, normalizeCode, pausePlan, randomCode, resumePlan, targetAt, type RoomPlan } from './roomSchedule';
 import { describe, expect, it } from 'vitest';
 import { csvToWorkouts, dedupeImport, normaliseDate, parseCsv, workoutsToCsv } from './csvService';
 import { getInstructionAt, parseTimeline } from './timelineService';
@@ -385,5 +386,39 @@ describe('training partners', () => {
     expect(stats[0].effect!).toBeGreaterThan(30);
     const solo = groupEffects(list, res, soloGroup);
     expect(solo.find((s) => s.key === 'with')!.effect).toBeGreaterThan(30);
+  });
+});
+
+describe('roomSchedule', () => {
+  const plan: RoomPlan = { startAt: 10_000, rest: 60, songLen: 200, pausedTotal: 0, seq: 1 };
+
+  it('counts down before the start', () => {
+    expect(targetAt(plan, 7_000)).toEqual({ kind: 'countdown', inMs: 3_000 });
+  });
+
+  it('places song and rest by server time', () => {
+    expect(targetAt(plan, 10_000 + 50_000)).toEqual({ kind: 'song', round: 1, position: 50, paused: false });
+    expect(targetAt(plan, 10_000 + 230_000)).toEqual({ kind: 'rest', round: 2, remainingMs: 30_000, paused: false });
+    expect(targetAt(plan, 10_000 + 260_000 + 5_000)).toEqual({ kind: 'song', round: 2, position: 5, paused: false });
+  });
+
+  it('freezes while paused and resumes together', () => {
+    const paused = { ...plan, ...pausePlan(plan, 10_000 + 50_000) };
+    expect(targetAt(paused, 10_000 + 90_000)).toEqual({ kind: 'song', round: 1, position: 50, paused: true });
+    const resumed = { ...paused, ...resumePlan(paused, 10_000 + 90_000, 2_000)! };
+    expect(resumed.pausedAt).toBeUndefined();
+    // Still frozen until resumeAt...
+    expect(targetAt(resumed, 10_000 + 91_000)).toMatchObject({ kind: 'song', position: 50, paused: true });
+    // ...then continues from the pause point.
+    expect(targetAt(resumed, 10_000 + 92_000 + 3_000)).toEqual({ kind: 'song', round: 1, position: 53, paused: false });
+  });
+
+  it('handles no rest', () => {
+    expect(targetAt({ ...plan, rest: 0 }, 10_000 + 201_000)).toMatchObject({ kind: 'song', round: 2, position: 1 });
+  });
+
+  it('makes codes the database accepts', () => {
+    for (let i = 0; i < 200; i++) expect(randomCode()).toMatch(CODE_RE);
+    expect(normalizeCode(' ab-c d9 ')).toBe('ABCD');
   });
 });

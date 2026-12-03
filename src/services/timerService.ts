@@ -1,5 +1,6 @@
 import { getAudio, type AudioService } from './audioService';
 import { newId, toLocalDateKey, toLocalTime } from '../utils/time';
+import type { RoomTarget } from './roomSchedule';
 
 export type Phase = 'idle' | 'song' | 'rest' | 'review';
 
@@ -45,6 +46,10 @@ const RECOVERY_KEY = 'bsu.activeSession';
 export const DEFAULT_REST_SEC = 60;
 const TICK_MS = 50;
 const ACTION_DEBOUNCE_MS = 350;
+/** Train together: seek when the song is further than this from the shared timeline. */
+const SYNC_DRIFT_SEC = 0.25;
+/** Train together: after blocked playback, retry at most this often (a tap retries at once). */
+const SYNC_RETRY_MS = 3000;
 
 function readRest(): number {
   try {
@@ -83,6 +88,9 @@ export class WorkoutEngine {
   private busy = false;
   private lastActionAt = -Infinity;
   private lastPersist = 0;
+  /** Rest length of the shared room plan while following one (else the user's setting). */
+  private restOverride: number | null = null;
+  private blockedAt = -Infinity;
 
   constructor(audio: AudioService = getAudio()) {
     this.audio = audio;
@@ -124,6 +132,11 @@ export class WorkoutEngine {
 
   getSnapshot = (): EngineSnapshot => this.snapshot;
 
+  /** Id of the current (or last) workout; becomes the saved workout's id. */
+  get sessionKey(): string {
+    return this.sessionId;
+  }
+
   get isActive(): boolean {
     return this.phase === 'song' || this.phase === 'rest';
   }
@@ -141,6 +154,10 @@ export class WorkoutEngine {
     this.emit();
   }
 
+  private get restSec(): number {
+    return this.restOverride ?? this.restDurationSec;
+  }
+
   // ---- controls ----
   async start(): Promise<void> {
     if (this.phase !== 'idle' || this.busy || !this.debounce()) return;
@@ -155,6 +172,7 @@ export class WorkoutEngine {
     this.startedAt = new Date();
     this.completedSongs = 0;
     this.completedSongsSec = 0;
+    this.restOverride = null;
     this.paused = false;
     this.message = null;
     this.draft = null;
@@ -215,7 +233,7 @@ export class WorkoutEngine {
       completedSongs: this.completedSongs,
       finalSongSec: round1(this.phase === 'song' ? position : 0),
       sessionDurationSec: Math.round((Date.now() - started.getTime()) / 1000),
-      restDurationSec: this.restDurationSec,
+      restDurationSec: this.restSec,
     };
     this.phase = 'review';
     this.paused = false;
@@ -231,6 +249,7 @@ export class WorkoutEngine {
     this.draft = null;
     this.message = null;
     this.startedAt = null;
+    this.restOverride = null;
     discardRecoveredDraft();
     try {
       this.audio.el.currentTime = 0;
@@ -247,6 +266,72 @@ export class WorkoutEngine {
     this.sessionId = draft.id;
     this.phase = 'review';
     this.emit();
+  }
+
+  /**
+   * Train together: move to where the shared room timeline says everyone is.
+   * Called a few times a second by roomService. Starts the workout when idle;
+   * `fromTap` = called inside a click, so blocked playback may be retried at once.
+   * Returns false when the workout could not start (no song file yet).
+   */
+  syncTo(t: RoomTarget, restSec: number, fromTap = false): boolean {
+    if (t.kind === 'countdown' || this.phase === 'review' || this.busy) return this.phase !== 'review';
+    if (this.phase === 'idle') {
+      if (this.audio.status !== 'ready') {
+        this.message = this.audio.status === 'missing' ? 'Choose your song file first.' : 'Audio is still loading...';
+        this.emit();
+        return false;
+      }
+      this.sessionId = newId();
+      this.startedAt = new Date();
+      this.completedSongs = 0;
+      this.completedSongsSec = 0;
+      this.draft = null;
+      this.message = null;
+      this.blockedAt = -Infinity;
+      this.startTicking();
+    }
+    this.restOverride = restSec;
+    const done = t.round - 1;
+    if (done !== this.completedSongs) {
+      this.completedSongs = done;
+      this.completedSongsSec = done * this.audio.duration;
+    }
+
+    if (t.kind === 'rest') {
+      this.phase = 'rest'; // before pausing the audio, so its 'pause' event is ignored
+      if (!this.audio.el.paused) this.audio.pause();
+      this.paused = t.paused;
+      this.restRemainingMs = t.remainingMs;
+      this.restEndsAt = performance.now() + t.remainingMs;
+      this.emit();
+      return true;
+    }
+
+    const el = this.audio.el;
+    if (t.paused) {
+      this.phase = 'song';
+      this.paused = true;
+      if (!el.paused) this.audio.pause();
+      if (Math.abs(el.currentTime - t.position) > SYNC_DRIFT_SEC) el.currentTime = t.position;
+      this.emit();
+      return true;
+    }
+    if (this.phase === 'song' && !this.paused && !el.paused) {
+      if (Math.abs(el.currentTime - t.position) > SYNC_DRIFT_SEC) el.currentTime = t.position;
+      return true;
+    }
+    // Should be playing but isn't (just started, came out of rest or a pause, or playback was blocked).
+    const now = performance.now();
+    if (!fromTap && now - this.blockedAt < SYNC_RETRY_MS) return true;
+    this.phase = 'song';
+    this.blockedAt = now;
+    void this.playSong(t.position).then(() => {
+      if (!this.paused) this.blockedAt = -Infinity;
+      else if (this.message) this.message = 'Your browser blocked the song. Tap PLAY to join in.';
+      this.emit();
+    });
+    return true;
   }
 
   clearMessage(): void {
@@ -290,13 +375,13 @@ export class WorkoutEngine {
     if (this.phase !== 'song') return;
     this.completedSongs += 1;
     this.completedSongsSec += this.audio.duration;
-    if (this.restDurationSec <= 0) {
+    if (this.restSec <= 0) {
       void this.playSong(0);
       return;
     }
     this.phase = 'rest';
     this.paused = false;
-    this.restEndsAt = performance.now() + this.restDurationSec * 1000;
+    this.restEndsAt = performance.now() + this.restSec * 1000;
     this.persist(true);
     this.emit();
   }
@@ -336,7 +421,7 @@ export class WorkoutEngine {
       songPosition,
       songDuration: this.audio.duration,
       restRemaining,
-      restDuration: this.restDurationSec,
+      restDuration: this.restSec,
       exerciseTimeSec: this.phase === 'review' && this.draft
         ? this.draft.exerciseTimeSec
         : computeExerciseTime(this.completedSongsSec, this.phase, songPosition),
@@ -368,7 +453,7 @@ export class WorkoutEngine {
         completedSongs: this.completedSongs,
         finalSongSec: round1(position),
         sessionDurationSec: Math.round((now - started.getTime()) / 1000),
-        restDurationSec: this.restDurationSec,
+        restDurationSec: this.restSec,
       };
     } else return;
     try {
