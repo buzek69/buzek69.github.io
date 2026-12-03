@@ -4,6 +4,7 @@ import type { Workout } from '../types/workout';
 import { removeWorkout } from '../services/workoutStore';
 import Modal from '../components/common/Modal';
 import WorkoutDetails, { SourceBadge } from '../components/common/WorkoutDetails';
+import ResultImage from '../components/common/ResultImage';
 import WorkoutForm from '../components/History/WorkoutForm';
 import DataPanel from '../components/History/DataPanel';
 import FriendsPanel from '../components/History/FriendsPanel';
@@ -19,6 +20,7 @@ const COLLAPSED_COUNT = 5;
 
 export default function HistoryPage() {
   const { workouts, loaded, error } = useWorkouts();
+  const [imageFor, setImageFor] = useState<string | null>(null);
   const engine = useEngine();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -107,8 +109,10 @@ export default function HistoryPage() {
                       <WorkoutDetails w={w} />
                       <div className="row gap">
                         <button className="btn" onClick={() => setEditing(w)}>Edit</button>
+                        <button className="btn ghost" onClick={() => setImageFor(imageFor === w.id ? null : w.id)}>📸 Image</button>
                         <button className="btn danger" onClick={() => del(w)}>Delete</button>
                       </div>
+                      {imageFor === w.id && <ResultImage workouts={workouts} workout={w} />}
                     </div>
                   )}
                 </li>

@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useWorkouts } from '../../hooks/useWorkouts';
+import { achievementsOf } from '../../services/motivationService';
+import ResultImage from '../common/ResultImage';
 import type { WorkoutDraft } from '../../services/timerService';
 import { saveWorkout } from '../../services/workoutStore';
 import { refreshDriveFromClick } from '../../services/driveSyncService';
@@ -14,6 +17,10 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
   const [partners, setPartners] = useState<string[]>(() => roomPartners(draft.id));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showImage, setShowImage] = useState(false);
+  const { workouts } = useWorkouts();
+  const cardWorkout = useMemo(() => ({ ...draft, partners: partners.length ? partners : undefined }), [draft, partners]);
+  const won = useMemo(() => achievementsOf(workouts, draft), [workouts, draft]);
 
   const save = async () => {
     if (saving) return;
@@ -69,6 +76,18 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
         <div className="muted">{formatDurationLong(draft.exerciseTimeSec)}</div>
       </div>
 
+      {(won.record || won.challengeDone || won.streakRescued) && (
+        <ul className="achievements">
+          {won.record && <li className="gold">🏆 <strong>New record!</strong> {formatDuration(won.recordBy)} more than your best ({formatDuration(won.previousRecord)})</li>}
+          {won.streakRescued && <li>🔥 <strong>Streak won back:</strong> {won.streak} days</li>}
+          {won.challenge && won.challengeDone && <li>✅ <strong>Challenge done:</strong> {won.challenge.title}</li>}
+        </ul>
+      )}
+      {!won.record && won.previousRecord > 0 && (
+        <p className="muted small center">Record: <span className="mono">{formatDuration(won.previousRecord)}</span>
+          {' '}({formatDuration(Math.max(0, won.previousRecord - draft.exerciseTimeSec))} away)</p>
+      )}
+
       <dl className="stat-grid">
         <div><dt>Completed songs</dt><dd>{draft.completedSongs}</dd></div>
         <div><dt>Final unfinished song</dt><dd className="mono">{formatDuration(draft.finalSongSec)}</dd></div>
@@ -87,6 +106,13 @@ export default function ReviewScreen({ draft, onDone }: { draft: WorkoutDraft; o
         <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
           placeholder="Anything else? Push-ups or squats, form, food..." maxLength={2000} />
       </label>
+
+      <div className="result-toggle">
+        <button type="button" className="btn ghost" onClick={() => setShowImage((v) => !v)} aria-expanded={showImage}>
+          📸 {showImage ? 'Hide result image' : 'Result image (photo + your time)'}
+        </button>
+        {showImage && <ResultImage workouts={workouts} workout={cardWorkout} />}
+      </div>
 
       {error && <p className="error-text">{error}</p>}
 

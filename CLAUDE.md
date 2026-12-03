@@ -65,6 +65,13 @@ To test the hosted build, build it somewhere other than `dist/` (which is the lo
     for the clock, and every 250 ms calls `engine.syncTo(target, rest)`, which seeks only when drift > 0.25 s.
     FAIL is local; PAUSE goes to the room while following (`isFollowingRoom`). `audio.unlock()` runs in the Create/Join/Start
     click so iPhones allow the timed play(). `roomPartners(draft.id)` prefills "Trained with". UI: `components/Trainer/TrainTogether.tsx`.
+  - `motivationService.ts`: pure and unit-tested. `dayStreak` (with streak rescue: one missed day is bridged when the
+    next day reaches the previous day's best + 15 s, capped at the record, after a 2+ day run), `challengeFor(day)`
+    (from workouts before that day, deterministic per date), `milestones` (what to beat live: last, 30-day average,
+    challenge, record), `achievementsOf(workout)`. Nothing is stored: all derived from workouts.
+    UI: `Trainer/RecordChase.tsx` (live chase and celebrations, sounds in `utils/chime.ts`, primed in the START/room clicks),
+    the streak/challenge card in `TrainerPage.tsx`, `common/ResultImage.tsx` + `utils/resultCard.ts` (1080x1350 canvas
+    card, optional photo that is never stored) on the review screen and in History.
   - `csvService.ts`: CSV import/export and `dedupeImport`. `statsService.ts`: daily aggregation for Progress.
   - `insightsService.ts`: pure analysis for the Progress "Insights" tab (`components/Progress/InsightsView.tsx`).
     Group comparisons use `residuals()` (time minus the mean of the 6 nearest workouts by date), never raw averages,

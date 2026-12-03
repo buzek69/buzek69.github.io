@@ -48,6 +48,23 @@ The review screen also asks (all optional) **How was it?**: how you felt (5 leve
 and hours of sleep, plus **Trained with**: tap the friends you trained with (or **+ Add friend**).
 These can be edited later in History and feed the Insights.
 
+### Records, challenges and streak rescue
+
+- **Chasing your records:** during a workout a line under the clock shows the next time to beat (your last workout,
+  your 30-day average, today's challenge, your record) and how much is left. Passing one pops up a message with a short
+  chime and a buzz on phones; passing your record shows **NEW RECORD!** with confetti and turns the clock gold.
+- **Daily challenge** (before you start, from your 3rd workout): beat your last workout, beat your average by 15 s,
+  or get within 20 s of your record, and on Sundays beat the record itself. It is fixed for the day; 🏅 counts the
+  challenges you've completed.
+- **Streak rescue:** miss a single day after a streak of 2+ days and the streak isn't gone yet. The next day, reach your
+  last training day's time + 15 s (at most your record) and the streak continues as if you hadn't missed it.
+  Miss two days and it's over.
+- **Result image:** on the save screen (and **📸 Image** on any workout in History) the app draws a picture with your time,
+  record, streak, challenge and friends, over a mini graph or over a photo (**Take photo** / **Choose photo**).
+  **Share / save to photos** on phones, **Download image** anywhere. The photo is only used for the image, not stored.
+
+All of this is worked out from your saved workouts, so it needs no setup and syncs with them.
+
 **Exercise time** = full length of every completed song + elapsed part of the final song. Rest never counts.
 
 If the browser is refreshed or closed mid-workout, the Trainer offers to recover that session on the next visit.

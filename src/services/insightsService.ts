@@ -229,30 +229,6 @@ export function mean(xs: number[]): number {
   return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0;
 }
 
-/**
- * Daily streak: consecutive calendar days with a workout (exercise time > 0), ending today,
- * or ending yesterday while today has no workout yet (the streak is still alive until midnight).
- */
-export function dayStreak(workouts: Workout[], today: string): { current: number; longest: number; doneToday: boolean } {
-  const days = new Set(analysable(workouts).map((w) => w.date));
-  const doneToday = days.has(today);
-  let d = doneToday ? today : addDays(today, -1);
-  let current = 0;
-  while (days.has(d)) {
-    current++;
-    d = addDays(d, -1);
-  }
-  let longest = 0;
-  for (const day of days) {
-    if (days.has(addDays(day, -1))) continue; // not the start of a run
-    let n = 0;
-    let c = day;
-    while (days.has(c)) { n++; c = addDays(c, 1); }
-    longest = Math.max(longest, n);
-  }
-  return { current, longest, doneToday };
-}
-
 // ---------- training partners ----------
 
 export function soloGroup(w: Workout): { key: string; label: string } {

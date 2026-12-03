@@ -11,7 +11,9 @@ import { SongMissingBanner, useSongPicker } from '../components/Trainer/SongPick
 import { useWorkouts } from '../hooks/useWorkouts';
 import TrainTogether, { useRoom } from '../components/Trainer/TrainTogether';
 import { getRoomState, isFollowingRoom, roomsAvailable, startTogether, togglePauseTogether } from '../services/roomService';
-import { dayStreak } from '../services/insightsService';
+import { bestOn, challengeFor, challengesDone, dayStreak } from '../services/motivationService';
+import RecordChase from '../components/Trainer/RecordChase';
+import { primeChime } from '../utils/chime';
 import { formatDuration, formatDateLabel, todayKey } from '../utils/time';
 
 function isTypingTarget(t: EventTarget | null): boolean {
@@ -21,6 +23,7 @@ function isTypingTarget(t: EventTarget | null): boolean {
 
 /** START: for the whole room when in one, else just here. */
 function startAction(): void {
+  primeChime();
   if (getRoomState().status === 'in-room') {
     if (getRoomState().target?.kind !== 'countdown') void startTogether();
   } else void getEngine().start();
@@ -103,6 +106,8 @@ export default function TrainerPage() {
     );
   }
 
+  const record = workouts.reduce((m, w) => Math.max(m, w.exerciseTimeSec), 0);
+  const beatRecord = active && record > 0 && s.exerciseTimeSec > record;
   const songPct = s.songDuration > 0 ? (s.songPosition / s.songDuration) * 100 : 0;
 
   return (
@@ -148,7 +153,7 @@ export default function TrainerPage() {
 
       {s.phase === 'idle' && loaded && <StreakBadge workouts={workouts} />}
 
-      <section className={`clock ${s.phase === 'rest' ? 'resting' : ''}`} aria-label="Song time">
+      <section className={`clock ${s.phase === 'rest' ? 'resting' : ''} ${beatRecord ? 'gold' : ''}`} aria-label="Song time">
         <div className="clock-time mono">{formatDuration(s.songPosition)}</div>
         <div className="bar clock-bar"><span style={{ width: `${songPct}%` }} /></div>
         <div className="clock-meta muted">
@@ -157,6 +162,8 @@ export default function TrainerPage() {
           {active && <span>{s.completedSongs} done</span>}
         </div>
       </section>
+
+      {loaded && <RecordChase workouts={workouts} exerciseSec={s.exerciseTimeSec} active={active} />}
 
       <section className="stage">
         {countdown != null
@@ -225,20 +232,56 @@ function RestSetting({ value, disabled, onChange }: { value: number; disabled: b
 }
 
 function StreakBadge({ workouts }: { workouts: Parameters<typeof dayStreak>[0] }) {
-  const { current, longest, doneToday } = dayStreak(workouts, todayKey());
-  const text = current === 0
-    ? 'Start a streak today'
-    : `${current} day${current === 1 ? '' : 's'} in a row`;
-  const sub = current === 0
-    ? (longest > 0 ? `Best: ${longest} day${longest === 1 ? '' : 's'}` : '')
-    : doneToday
-      ? (current >= longest ? 'Your best streak yet!' : `Best: ${longest} days`)
-      : 'Train today to keep it going';
+  const today = todayKey();
+  const { current, longest, doneToday, rescue, rescuedToday } = dayStreak(workouts, today);
+  const challenge = challengeFor(workouts, today);
+  const todayBest = bestOn(workouts, today);
+  const done = challengesDone(workouts);
+
+  let streak;
+  if (rescue) {
+    const left = Math.max(0, Math.ceil(rescue.target - rescue.todayBest));
+    streak = (
+      <div className="streak rescue">
+        <span className="streak-flame" aria-hidden>💔</span>
+        <strong>Your {rescue.lost}-day streak broke yesterday</strong>
+        <span className="streak-sub">
+          Win it back today: reach <span className="mono">{formatDuration(rescue.target)}</span>
+          {rescue.todayBest > 0 && <> (<span className="mono">{formatDuration(left)}</span> more than today's best)</>}
+        </span>
+      </div>
+    );
+  } else {
+    const text = current === 0 ? 'Start a streak today' : `${current} day${current === 1 ? '' : 's'} in a row`;
+    const sub = rescuedToday ? 'Streak won back!'
+      : current === 0 ? (longest > 0 ? `Best: ${longest} day${longest === 1 ? '' : 's'}` : '')
+        : doneToday ? (current >= longest ? 'Your best streak yet!' : `Best: ${longest} days`)
+          : 'Train today to keep it going';
+    streak = (
+      <div className={`streak ${current > 0 ? 'on' : ''} ${current > 0 && !doneToday ? 'pending' : ''}`}>
+        <span className="streak-flame" aria-hidden>{current > 0 ? '🔥' : '💤'}</span>
+        <strong>{text}</strong>
+        {sub && <span className="streak-sub">{sub}</span>}
+      </div>
+    );
+  }
+
+  const showChallenge = challenge && challenge.kind !== 'rescue';
+  const challengeMet = !!challenge && todayBest >= challenge.target;
   return (
-    <div className={`streak ${current > 0 ? 'on' : ''} ${current > 0 && !doneToday ? 'pending' : ''}`}>
-      <span className="streak-flame" aria-hidden>{current > 0 ? '🔥' : '💤'}</span>
-      <strong>{text}</strong>
-      {sub && <span className="streak-sub">{sub}</span>}
+    <div className="motivation">
+      {streak}
+      {showChallenge && (
+        <div className={`challenge ${challengeMet ? 'done' : ''}`}>
+          <span className="streak-flame" aria-hidden>{challengeMet ? '✅' : '🎯'}</span>
+          <span>
+            <span className="eyebrow">Today's challenge</span>
+            <strong>{challenge.title}</strong>
+            <span className="streak-sub"> · reach <span className="mono">{formatDuration(challenge.target)}</span></span>
+          </span>
+          {done > 0 && <span className="challenge-count" title="Daily challenges completed">🏅 {done}</span>}
+        </div>
+      )}
     </div>
   );
 }

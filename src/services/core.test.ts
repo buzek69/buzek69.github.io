@@ -337,11 +337,11 @@ describe('insights', () => {
 
 describe('daily streak', () => {
   it('counts consecutive days and stays alive until today ends', async () => {
-    const { dayStreak } = await import('./insightsService');
+    const { dayStreak } = await import('./motivationService');
     const list = ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-28', '2026-11-30', '2026-12-01', '2026-12-01']
       .map((date, i) => w({ id: `d${i}`, date }));
-    expect(dayStreak(list, '2026-12-01')).toEqual({ current: 2, longest: 3, doneToday: true });
-    expect(dayStreak(list, '2026-12-02')).toEqual({ current: 2, longest: 3, doneToday: false });
+    expect(dayStreak(list, '2026-12-01')).toMatchObject({ current: 2, longest: 3, doneToday: true });
+    expect(dayStreak(list, '2026-12-02')).toMatchObject({ current: 2, longest: 3, doneToday: false });
     expect(dayStreak(list, '2026-12-03').current).toBe(0);
     expect(dayStreak([w({ date: '2026-12-01', exerciseTimeSec: 0 })], '2026-12-01').current).toBe(0);
   });
@@ -420,5 +420,68 @@ describe('roomSchedule', () => {
   it('makes codes the database accepts', () => {
     for (let i = 0; i < 200; i++) expect(randomCode()).toMatch(CODE_RE);
     expect(normalizeCode(' ab-c d9 ')).toBe('ABCD');
+  });
+});
+
+describe('motivation', () => {
+  // Fri 27 .. Sun 29 Nov 2026 trained, Mon 30 missed.
+  const base = [
+    w({ id: 'a', date: '2026-11-26', exerciseTimeSec: 300 }),
+    w({ id: 'b', date: '2026-11-27', exerciseTimeSec: 200 }),
+    w({ id: 'c', date: '2026-11-28', exerciseTimeSec: 210 }),
+    w({ id: 'd', date: '2026-11-29', exerciseTimeSec: 220 }),
+  ];
+
+  it('offers a streak rescue the day after a missed day', async () => {
+    const { dayStreak } = await import('./motivationService');
+    const s = dayStreak(base, '2026-12-01');
+    expect(s.current).toBe(0);
+    expect(s.rescue).toEqual({ target: 235, lost: 4, todayBest: 0 });
+  });
+
+  it('wins the streak back when the target is reached, not below it', async () => {
+    const { dayStreak } = await import('./motivationService');
+    const short = dayStreak([...base, w({ date: '2026-12-01', exerciseTimeSec: 230 })], '2026-12-01');
+    expect(short).toMatchObject({ current: 1, rescuedToday: false });
+    expect(short.rescue?.todayBest).toBe(230); // can still try again today
+    const won = dayStreak([...base, w({ date: '2026-12-01', exerciseTimeSec: 235 })], '2026-12-01');
+    expect(won).toMatchObject({ current: 5, rescuedToday: true, rescue: null, longest: 5 });
+    // Later days keep counting through the rescued gap.
+    expect(dayStreak([...base, w({ date: '2026-12-01', exerciseTimeSec: 240 }), w({ date: '2026-12-02' })], '2026-12-02').current).toBe(6);
+  });
+
+  it('caps the rescue target at the record and needs a 2+ day run', async () => {
+    const { dayStreak } = await import('./motivationService');
+    const atRecord = [w({ date: '2026-11-28', exerciseTimeSec: 300 }), w({ date: '2026-11-29', exerciseTimeSec: 300 })];
+    expect(dayStreak(atRecord, '2026-12-01').rescue?.target).toBe(300);
+    expect(dayStreak([w({ date: '2026-11-29' })], '2026-12-01').rescue).toBeNull();
+    expect(dayStreak(base, '2026-12-02').rescue).toBeNull(); // two missed days: too late
+  });
+
+  it('picks a stable daily challenge from earlier workouts', async () => {
+    const { challengeFor } = await import('./motivationService');
+    expect(challengeFor(base.slice(0, 2), '2026-12-02')).toBeNull();
+    expect(challengeFor(base, '2026-12-01')?.kind).toBe('rescue');
+    const c = challengeFor(base, '2026-11-30')!; // Monday
+    expect(['last', 'average', 'near-record']).toContain(c.kind);
+    expect(challengeFor([...base, w({ date: '2026-11-30', exerciseTimeSec: 999 })], '2026-11-30')).toEqual(c); // same-day workouts don't move it
+    expect(challengeFor(base, '2026-12-06')).toMatchObject({ kind: 'record', target: 301 }); // Sunday
+  });
+
+  it('lists milestones to beat, lowest first, merging close ones', async () => {
+    const { milestones } = await import('./motivationService');
+    const ms = milestones(base, '2026-11-30');
+    expect(ms[0].sec).toBeGreaterThanOrEqual(220); // last workout, or a challenge just above it replacing it
+    expect(ms.filter((m) => m.sec < 225)).toHaveLength(1);
+    expect(ms[ms.length - 1]).toMatchObject({ key: 'record', sec: 300 });
+    expect(ms.map((m) => m.sec)).toEqual([...ms.map((m) => m.sec)].sort((a, b) => a - b));
+  });
+
+  it('works out what a workout achieved', async () => {
+    const { achievementsOf } = await import('./motivationService');
+    const a = achievementsOf(base, { id: 'new', date: '2026-11-30', startTime: '18:00', exerciseTimeSec: 320 });
+    expect(a).toMatchObject({ record: true, recordBy: 20, previousRecord: 300, streak: 5, challengeDone: true });
+    const first = achievementsOf([], { id: 'x', date: '2026-11-30', exerciseTimeSec: 100 });
+    expect(first.record).toBe(false);
   });
 });

@@ -178,6 +178,15 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .streak.pending { border-style: dashed; }
 .streak-flame { font-size: 1.3rem; line-height: 1; }
 .streak-sub { color: var(--text-muted); font-size: 0.88rem; }
+.motivation { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.streak.rescue { border-color: var(--fail); border-radius: var(--radius); text-align: center; }
+.challenge {
+  display: flex; align-items: center; gap: 10px; max-width: 100%;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 14px;
+}
+.challenge .eyebrow { display: block; }
+.challenge.done { border-color: var(--up); }
+.challenge-count { margin-left: auto; padding-left: 8px; color: var(--text-muted); white-space: nowrap; }
 .clock { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .clock-time { font-size: clamp(5.5rem, 24vw, 10rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; }
 .clock.resting .clock-time { color: var(--text-muted); }
@@ -547,3 +556,55 @@ input[type="search"] { min-width: 0; flex: 1 1 220px; }
 .warn-text { color: var(--warn, #d9a400); }
 .room-countdown { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; }
 .room-countdown .mono { font-size: clamp(4rem, 18vw, 7rem); font-weight: 700; line-height: 1; }
+
+/* ---- Achievements & result image ---- */
+.achievements { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.achievements li {
+  background: var(--surface-2); border: 1px solid var(--up); border-radius: 10px; padding: 8px 12px;
+}
+.achievements li.gold { border-color: var(--warn); color: var(--warn); }
+.achievements li.gold strong { color: var(--warn); }
+p.center { text-align: center; }
+.result-toggle { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.result-image { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.result-canvas {
+  width: min(100%, 360px); height: auto; aspect-ratio: 4 / 5; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- Record chase & celebrations ---- */
+.chase { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-height: 2.6em; }
+.chase-text { font-size: 0.98rem; }
+.chase-bar { width: min(320px, 80%); height: 6px; }
+.chase-bar > span { background: var(--warn); }
+.chase.gold .chase-text { color: var(--warn); font-size: 1.15rem; letter-spacing: 0.02em; }
+.clock.gold .clock-time { color: var(--warn); text-shadow: 0 0 24px rgba(250, 178, 25, 0.35); }
+.celebrate {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 34vh;
+}
+.celebrate-card {
+  position: relative; background: var(--surface-1); border: 2px solid var(--up); border-radius: var(--radius);
+  padding: 14px 22px; text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  animation: pop-in 0.35s cubic-bezier(.2, 1.6, .4, 1) both, fade-out 0.5s ease-in 2.4s forwards;
+}
+.celebrate.big .celebrate-card {
+  border-color: var(--warn); padding: 22px 34px;
+  animation: pop-in 0.45s cubic-bezier(.2, 1.6, .4, 1) both, fade-out 0.6s ease-in 4s forwards;
+}
+.celebrate-title { font-size: 1.35rem; font-weight: 800; }
+.celebrate.big .celebrate-title { font-size: clamp(2rem, 9vw, 3.4rem); color: var(--warn); letter-spacing: 0.03em; }
+.celebrate-sub { color: var(--text-muted); margin-top: 4px; }
+.confetti { position: absolute; inset: 0; overflow: hidden; }
+.confetti span {
+  position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px;
+  animation: confetti-fall 2.6s cubic-bezier(.3, .6, .5, 1) forwards;
+}
+@keyframes pop-in { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fade-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes confetti-fall { to { top: 105%; opacity: 0.2; margin-left: 40px; transform: rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-card, .celebrate.big .celebrate-card { animation: fade-out 0.5s ease-in 3s forwards; }
+  .confetti { display: none; }
+}

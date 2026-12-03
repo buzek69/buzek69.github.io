@@ -9,6 +9,7 @@
  */
 import { FIREBASE_CONFIG } from '../config';
 import { getAudio } from './audioService';
+import { primeChime } from '../utils/chime';
 import { getEngine } from './timerService';
 import { normalizeName } from './friendsService';
 import { CODE_RE, normalizeCode, pausePlan, randomCode, resumePlan, targetAt, type RoomPlan, type RoomTarget } from './roomSchedule';
@@ -123,6 +124,7 @@ function checkName(raw: string): string {
 /** Create a room with a new code. Call from a click (unlocks audio on iPhone). */
 export async function createRoom(rawName: string): Promise<void> {
   getAudio().unlock();
+  primeChime();
   try {
     const name = checkName(rawName);
     set({ status: 'connecting', error: null });
@@ -151,6 +153,7 @@ export async function createRoom(rawName: string): Promise<void> {
 /** Join a friend's room by its code. Call from a click (unlocks audio on iPhone). */
 export async function joinRoom(rawCode: string, rawName: string): Promise<void> {
   getAudio().unlock();
+  primeChime();
   try {
     const name = checkName(rawName);
     const code = normalizeCode(rawCode);
@@ -219,6 +222,7 @@ export async function leaveRoom(error: string | null = null): Promise<void> {
 /** Start a new session for everyone, a few seconds from now. */
 export async function startTogether(): Promise<void> {
   getAudio().unlock();
+  primeChime();
   const { code, plan } = state;
   if (!fb || !code) return;
   const engine = getEngine();
